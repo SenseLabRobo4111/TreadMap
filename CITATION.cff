@@ -10,7 +10,7 @@ url: "https://senselabrobo4111.github.io/TreadMap/"
 authors:
   - family-names: "Zhao"
     given-names: "Rong"
-    affiliation: "North University of China, Taiyuan, China; Institute for Electronics and Information Technology in Tianjin, Tsinghua University, Tianjin, China; Sense Lab, Department of Electronic Engineering, Tsinghua University, Beijing, China"
+    affiliation: "Shanxi Key Laboratory of Machine Vision & Virtual Reality, North University of China, Taiyuan, China; School of Computer Science and Technology, North University of China, Taiyuan, China; Sense Lab, Department of Electronic Engineering, Tsinghua University, Beijing, China"
   - family-names: "Que"
     given-names: "Haohua"
     affiliation: "School of Environmental, Civil, Agricultural and Mechanical Engineering, College of Engineering, University of Georgia, Athens, GA 30602, USA; Sense Lab, Department of Electronic Engineering, Tsinghua University, Beijing, China; Infinity Robotics, Beijing, China"
@@ -38,7 +38,7 @@ preferred-citation:
   authors:
     - family-names: "Zhao"
       given-names: "Rong"
-      affiliation: "North University of China, Taiyuan, China; Institute for Electronics and Information Technology in Tianjin, Tsinghua University, Tianjin, China; Sense Lab, Department of Electronic Engineering, Tsinghua University, Beijing, China"
+      affiliation: "Shanxi Key Laboratory of Machine Vision & Virtual Reality, North University of China, Taiyuan, China; School of Computer Science and Technology, North University of China, Taiyuan, China; Sense Lab, Department of Electronic Engineering, Tsinghua University, Beijing, China"
     - family-names: "Que"
       given-names: "Haohua"
       affiliation: "School of Environmental, Civil, Agricultural and Mechanical Engineering, College of Engineering, University of Georgia, Athens, GA 30602, USA; Sense Lab, Department of Electronic Engineering, Tsinghua University, Beijing, China; Infinity Robotics, Beijing, China"
