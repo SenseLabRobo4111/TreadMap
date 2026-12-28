@@ -11,12 +11,14 @@ let paused = false;         // all clips stopped by the button
 function update(clip) {
   if (still.matches) return;
   if (seen.has(clip) && !paused && !stopped.has(clip)) {
+    if (clip.readyState < 3) clip.parentElement.classList.add("loading");
     clip.play().catch((error) => {
       // a phone that saves power refuses, then the reader can start the clip
       if (error.name === "NotAllowedError") clip.controls = true;
     });
   } else {
     clip.pause();
+    clip.parentElement.classList.remove("loading");
   }
 }
 
@@ -46,9 +48,25 @@ const loader = new IntersectionObserver((entries) => {
   }
 }, { rootMargin: "300px 0px" });
 
+// When the first clip is there, the others load one after the other, so that they run when the reader gets to them
+const waiting = clips.slice(1);
+function loadNext() {
+  const clip = waiting.shift();
+  if (!clip || still.matches || navigator.connection?.saveData) return;
+  let done = false;
+  const next = () => { if (!done) { done = true; loadNext(); } };
+  if (clip.readyState > 3 || !clip.offsetParent) return next();
+  clip.addEventListener("canplaythrough", next, { once: true });
+  setTimeout(next, 15000);
+  clip.preload = "auto";
+}
+if (clips[0].readyState > 3) loadNext();
+else clips[0].addEventListener("canplaythrough", loadNext, { once: true });
+
 for (const clip of clips) {
   watcher.observe(clip);
   loader.observe(clip);
+  clip.addEventListener("playing", () => clip.parentElement.classList.remove("loading"));
   // a click stops one clip and starts it again
   clip.addEventListener("click", () => {
     if (clip.controls) return;
