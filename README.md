@@ -40,6 +40,22 @@ The parameters are the weights in the released files, for TreadMap those that ru
 
 TreadMap is the mean of three trainings. The file [docs/assets/results.json](docs/assets/results.json) holds the single data sets and the tests with faulty wheels, gyroscopes and images. All methods ran on recordings, image by image in their order, and not on a vehicle.
 
+## Our own vehicle
+
+Four drives of 274 m in total with a small tracked vehicle on leaves and dry grass, recorded on 28 December 2026. Its camera stands only 0.31 m above the ground. The network was not trained on this vehicle or this place. Mean height error, with the four rivals that come closest:
+
+| Method | Ground that is seen (cm) | Ground that carries (cm) |
+|---|---|---|
+| LingBot-Map 2.0 | 5.6 | 5.8 |
+| ABot-Recon | 3.9 | 6.2 |
+| π⁴ | 3.7 | 7.2 |
+| Pi3X | 3.5 | 6.3 |
+| **TreadMap** | **3.1** | **5.1** |
+
+![Four complete drives of a small tracked vehicle, close views of the reconstructed ground, and the errors of five methods](docs/assets/figures/own_vehicle.webp)
+
+*The vehicles in the pictures are drawn from the 3D model of the maker at their true places, in the long views about twice as large as they are. In the last chart, the data of the tracks are changed so that they turn twice as far as the vehicle moves on 3 m of every 12 m.*
+
 ## Installation
 
 ```bash

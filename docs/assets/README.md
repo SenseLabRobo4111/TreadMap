@@ -14,6 +14,7 @@ The page is static. To look at it on your own computer, run `python -m http.serv
 | `clips/slip.mp4`, `clips/slip_narrow.mp4` | the ground of TreadMap, Pi3X and MapAnything with changed wheel data, side by side and one above the other for phones | GO, 24 January 2025 | CC BY-NC-SA 3.0 |
 | `clips/two_grounds.mp4` | the ground that is seen and the ground that carries, drawn into the camera image | FoMo, blue route, 30 January 2025 | CC BY 4.0 |
 | `clips/own.mp4`, `figures/own_route.webp` | the ground of our own drives. The vehicle is drawn from the 3D model of its maker (AgileX, BSD licence) at its true place, in the long view larger than it is | our own recordings, 28 December 2026 | CC BY-NC 4.0 |
+| `figures/own_vehicle.webp` | figure of the paper on our own vehicle | our own recordings, 28 December 2026 | CC BY-NC 4.0 |
 | `clips/vehicle.mp4` | the vehicle, filmed on another day | our own recording | CC BY-NC 4.0 |
 | `figures/overview.webp` | overview of the method, a figure of the paper | FoMo, blue route, 30 January 2025 | CC BY 4.0 |
 | `figures/see.webp`, `figures/check.webp`, `figures/remember.webp` | three parts of the overview without its formulas | FoMo, blue route, 30 January 2025 for the first and 10 March 2025 for the third. The second is a drawing | CC BY 4.0 |
