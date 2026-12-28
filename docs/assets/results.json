@@ -34,7 +34,7 @@
   },
   {
    "method": "UniDepthV2",
-   "group": "Single images with the true lens",
+   "group": "Single images with known intrinsics",
    "year": 2026,
    "params_billion": 0.35,
    "seen": [
@@ -57,7 +57,7 @@
   },
   {
    "method": "Depth Anything 3",
-   "group": "Single images with the true lens",
+   "group": "Single images with known intrinsics",
    "year": 2026,
    "params_billion": 0.33,
    "seen": [
@@ -80,7 +80,7 @@
   },
   {
    "method": "MoGe-3",
-   "group": "Single images with the true lens",
+   "group": "Single images with known intrinsics",
    "year": 2026,
    "params_billion": 1.25,
    "seen": [
@@ -103,7 +103,7 @@
   },
   {
    "method": "Depth Pro 2",
-   "group": "Single images with the true lens",
+   "group": "Single images with known intrinsics",
    "year": 2026,
    "params_billion": 0.33,
    "seen": [
@@ -264,7 +264,7 @@
   },
   {
    "method": "PTC-Depth",
-   "group": "Several images and the odometry",
+   "group": "Several images and odometry",
    "year": 2026,
    "params_billion": 0.34,
    "seen": [
@@ -287,7 +287,7 @@
   },
   {
    "method": "MapAnything",
-   "group": "Several images and the odometry",
+   "group": "Several images and odometry",
    "year": 2026,
    "params_billion": 1.23,
    "seen": [
@@ -310,7 +310,7 @@
   },
   {
    "method": "π⁴",
-   "group": "Several images and the odometry",
+   "group": "Several images and odometry",
    "year": 2026,
    "params_billion": 0.5,
    "seen": [
@@ -333,7 +333,7 @@
   },
   {
    "method": "Pi3X",
-   "group": "Several images and the odometry",
+   "group": "Several images and odometry",
    "year": 2026,
    "params_billion": 1.36,
    "seen": [

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TreadMap: Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction</title>
-<meta name="description" content="A streaming reconstruction network that joins the camera with the wheels and the inertial unit and returns the ground ahead in metres.">
+<meta name="description" content="A streaming reconstruction network that fuses a camera with the wheels and an IMU and returns the ground ahead in metres.">
 <meta name="color-scheme" content="light">
 <meta property="og:title" content="TreadMap">
 <meta property="og:description" content="Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction">
@@ -64,7 +64,7 @@
   <figcaption>60 m through fresh snow from a FoMo recording, 9 times faster than the drive. <button type="button" id="pause" hidden>Pause all clips</button></figcaption>
 </figure>
 
-<p class="summary">Off the road, a vehicle needs the shape of the ground ahead in metres. TreadMap builds it from one camera, the wheels and an inertial unit. It checks every new picture against the path already driven and the ground already touched.</p>
+<p class="summary">Off the road, a vehicle needs the shape of the ground ahead in metres. TreadMap builds it from one camera, the wheels and an IMU. It checks the scale of every new depth map against the path already driven and the ground already touched.</p>
 
 <section>
   <h2>Reconstruction while driving</h2>
@@ -116,25 +116,25 @@
   <figure>
     <video class="on-wide" controls muted loop playsinline preload="none" poster="assets/clips/slip.webp" width="1280" height="340" aria-label="The same forest track in snow three times: ours, Pi3X and MapAnything. The mean height errors are 3.1, 30.1 and 28.1 cm."><source src="assets/clips/slip.mp4" type="video/mp4"></video>
     <video class="on-narrow" controls muted loop playsinline preload="none" poster="assets/clips/slip_narrow.webp" width="420" height="732" aria-label="The same forest track in snow three times: ours, Pi3X and MapAnything. The mean height errors are 3.1, 30.1 and 28.1 cm."><source src="assets/clips/slip_narrow.mp4" type="video/mp4"></video>
-    <figcaption>On the <b class="slip">orange</b> pieces the wheels turn twice as far as the vehicle moves. The ground of the rivals then drops by about 60 cm, and ours stays on the lidar.</figcaption>
+    <figcaption>On the <b class="slip">orange</b> segments the wheels turn twice as far as the vehicle moves. The ground of the baselines then drops by about 60 cm, and ours stays on the lidar.</figcaption>
   </figure>
-  <p class="small">We changed the wheel data of this GO recording on 3 m of every 12 m. The errors are means over 43 m of road. TreadMap has met such slips in its training. The rivals run as released.</p>
+  <p class="small">We changed the wheel data of this GO recording on 3 m of every 12 m. The errors are means over 43 m of road. TreadMap has met such slips in its training. The baselines run as released.</p>
 </section>
 
 <section id="grounds">
   <h2>Two grounds</h2>
   <figure class="medium">
-    <video controls muted loop playsinline preload="none" poster="assets/clips/two_grounds.webp" width="960" height="600" aria-label="Camera image in fresh snow with two nets ahead of the vehicle: the ground that is seen and below it the ground that carries."><source src="assets/clips/two_grounds.mp4" type="video/mp4"></video>
-    <figcaption>In fresh snow the vehicle sinks in. The network gives the ground that is <b class="seen">seen</b> and the ground that <b class="carries">carries</b>. The orange dots show where the vehicle stands <b class="slip">later</b>. <span class="set">FoMo</span></figcaption>
+    <video controls muted loop playsinline preload="none" poster="assets/clips/two_grounds.webp" width="960" height="600" aria-label="Camera image in fresh snow with two nets ahead of the vehicle: the visible ground and below it the supporting ground."><source src="assets/clips/two_grounds.mp4" type="video/mp4"></video>
+    <figcaption>In fresh snow the vehicle sinks in. The network gives the <b class="seen">visible ground</b> and the <b class="carries">supporting ground</b>. The orange dots show where the vehicle stands <b class="slip">later</b>. <span class="set">FoMo</span></figcaption>
   </figure>
 </section>
 
 <section id="method">
   <h2>How it works</h2>
   <ol class="points">
-    <li><img src="assets/figures/see.webp" alt="Camera image in fresh snow with the vehicle drawn at its later place and orange dots on the places that it touches." loading="lazy" width="960" height="580"><b>See.</b> The network draws the ground from every new image.</li>
-    <li><img src="assets/figures/check.webp" alt="Side view of the vehicle: an earlier look at a place that it touches now, and the plane on which it stands, below the seen ground." loading="lazy" width="960" height="580"><b>Check.</b> The path, the touched places and the standing plane measure its size.</li>
-    <li><img src="assets/figures/remember.webp" alt="Error of the size over 40 m of a drive. The path and the plane are off by up to 50 percent and more, and the memory stays near zero." loading="lazy" width="960" height="580"><b>Remember.</b> A memory holds the size when the wheels slip.</li>
+    <li><img src="assets/figures/see.webp" alt="Camera image in fresh snow with the vehicle drawn at its later place and orange dots on the places that it touches." loading="lazy" width="960" height="580"><b>See.</b> The network predicts a depth map for every new image.</li>
+    <li><img src="assets/figures/check.webp" alt="Side view of the vehicle: an earlier view of a point that it touches now, and the contact plane below the visible ground." loading="lazy" width="960" height="580"><b>Check.</b> The driven path, the contact points and the contact plane measure its scale.</li>
+    <li><img src="assets/figures/remember.webp" alt="Scale error over 40 m of a drive. The path and the plane are off by up to 50 percent and more, and the scale memory stays near zero." loading="lazy" width="960" height="580"><b>Remember.</b> A scale memory holds the scale when the wheels slip.</li>
   </ol>
   <p class="small"><a href="assets/figures/overview.webp">Full figure</a></p>
 </section>
@@ -142,18 +142,18 @@
 <section id="results">
   <h2>Results</h2>
   <table>
-    <thead><tr><th scope="col">Mean height error in cm</th><th scope="col">Ground that is seen</th><th scope="col">Ground that carries</th></tr></thead>
+    <thead><tr><th scope="col">Mean height error in cm</th><th scope="col">Visible ground</th><th scope="col">Supporting ground</th></tr></thead>
     <!-- main.js writes these rows again from assets/results.json -->
     <tbody id="rows">
       <tr><th scope="row">Flat ground <span>no network</span></th><td>14.3</td><td>10.7</td></tr>
       <tr><th scope="row">Depth Pro 2 <span>best on single images</span></th><td>26.3</td><td>24.5</td></tr>
-      <tr><th scope="row">ABot-Recon <span>best streaming rival</span></th><td>10.3</td><td>10.9</td></tr>
+      <tr><th scope="row">ABot-Recon <span>best streaming baseline</span></th><td>10.3</td><td>10.9</td></tr>
       <tr><th scope="row">MapAnything <span>with odometry</span></th><td>8.2</td><td>7.3</td></tr>
       <tr><th scope="row">Pi3X <span>with odometry</span></th><td>6.5</td><td>5.6</td></tr>
       <tr class="ours"><th scope="row">TreadMap</th><td>3.6</td><td>4.4</td></tr>
     </tbody>
   </table>
-  <p class="small">2 to 12 m ahead, on recordings of 38 test drives from five public data sets. Rivals give one ground, used for both. The best of a group is chosen by the ground that is seen. <a href="https://github.com/SenseLabRobo4111/TreadMap#results">All methods</a></p>
+  <p class="small">2 to 12 m ahead, on recordings of 38 test drives from five public data sets. The baselines give one ground, used for both. The best of a group is chosen by the visible ground. <a href="https://github.com/SenseLabRobo4111/TreadMap#results">All methods</a></p>
 </section>
 
 <section id="cite">

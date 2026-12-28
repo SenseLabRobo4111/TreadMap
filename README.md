@@ -4,7 +4,7 @@
 
 [Project page](https://senselabrobo4111.github.io/TreadMap/) | [Drive files](docs/DATA.md) | [Field recording guide](docs/field_recording/README.md) | [Training](train/README.md)
 
-TreadMap draws the ground in front of a vehicle in metres, image by image, from one camera, the wheels and the inertial unit. It checks every picture against the driven path, against the places that the wheels have touched since, and against the plane on which they stand, and a memory of the size notices when the wheels slip. For every image it returns two depth maps, one of the ground that is seen and one of the ground that carries the vehicle, and says how far each may be off.
+TreadMap reconstructs the ground in front of a vehicle in metres, image by image, from one camera, the wheels and an IMU. It checks the scale of every depth map against the driven path, against the points that the wheels have touched since, and against the plane on which they stand, and a scale memory notices when the wheels slip. For every image it returns two depth maps, one of the visible ground and one of the supporting ground on which the wheels stand, and predicts the scale error of each.
 
 ![Snow, trees and a building appear in 3D while the vehicle drives, with the camera image in the corner](docs/assets/clips/hero.webp)
 
@@ -12,12 +12,12 @@ TreadMap draws the ground in front of a vehicle in metres, image by image, from 
 
 ## Results
 
-Mean height error of the ground 2 to 12 m ahead, over five public data sets (FoMo, RELLIS-3D, GO, BotanicGarden and TAIL) with 38 test drives and 17 km. Four of the data sets are not in the training. The rivals run with their released code and weights, and those that can use the lens and the odometry get them. They give one ground only, and it is used for both. Flat ground is the plane on which the wheels stand, without any network.
+Mean height error of the ground 2 to 12 m ahead, over five public data sets (FoMo, RELLIS-3D, GO, BotanicGarden and TAIL) with 38 test drives and 17 km. Four of the data sets are not in the training. The baselines run with their released code and weights, and those that can use the camera intrinsics and the odometry get them. They give one ground only, and it is used for both. Flat ground is the plane on which the wheels stand, without any network.
 
-| Method | Parameters (billions) | Ground that is seen (cm) | Ground that carries (cm) |
+| Method | Parameters (billions) | Visible ground (cm) | Supporting ground (cm) |
 |---|---|---|---|
 | Flat ground |  | 14.3 | 10.7 |
-| *Single images with the true lens* | | | |
+| *Single images with known intrinsics* | | | |
 | UniDepthV2 | 0.35 | 175 | 194 |
 | Depth Anything 3 | 0.33 | 26.6 | 23.6 |
 | MoGe-3 | 1.25 | 54.9 | 50.1 |
@@ -29,7 +29,7 @@ Mean height error of the ground 2 to 12 m ahead, over five public data sets (FoM
 | ABot-Recon | 1.00 | 10.3 | 10.9 |
 | Stable3R | 0.95 | 64.3 | 64.5 |
 | LingBot-Map 2.0 | 1.16 | 18.4 | 17.4 |
-| *Several images and the odometry* | | | |
+| *Several images and odometry* | | | |
 | PTC-Depth | 0.34 | 13.2 | 11.4 |
 | MapAnything | 1.23 | 8.2 | 7.3 |
 | π⁴ | 0.50 | 9.4 | 8.6 |
@@ -42,9 +42,9 @@ TreadMap is the mean of three trainings. The file [docs/assets/results.json](doc
 
 ## Our own vehicle
 
-Four drives of 274 m in total with a small tracked vehicle on leaves and dry grass, recorded on 28 December 2026. Its camera stands only 0.31 m above the ground. The network was not trained on this vehicle or this place. Mean height error, with the four rivals that come closest:
+Four drives of 274 m in total with a small tracked vehicle on leaves and dry grass, recorded on 28 December 2026. Its camera stands only 0.31 m above the ground. The network was not trained on this vehicle or this place. Mean height error, with the four best baselines for the visible ground:
 
-| Method | Ground that is seen (cm) | Ground that carries (cm) |
+| Method | Visible ground (cm) | Supporting ground (cm) |
 |---|---|---|
 | LingBot-Map 2.0 | 5.6 | 5.8 |
 | ABot-Recon | 3.9 | 6.2 |
@@ -54,7 +54,7 @@ Four drives of 274 m in total with a small tracked vehicle on leaves and dry gra
 
 ![Four complete drives of a small tracked vehicle, close views of the reconstructed ground, and the errors of five methods](docs/assets/figures/own_vehicle.webp)
 
-*The vehicles in the pictures are drawn from the 3D model of the maker at their true places, in the long views about twice as large as they are. In the last chart, the data of the tracks are changed so that they turn twice as far as the vehicle moves on 3 m of every 12 m.*
+*The vehicles in the figure are drawn from the 3D model of the maker at their true places, in the long views about twice as large as they are. In the last chart, the data of the tracks are changed so that they turn twice as far as the vehicle moves on 3 m of every 12 m.*
 
 ## Installation
 
@@ -66,7 +66,7 @@ source .venv/bin/activate        # once in every new terminal
 pip install .
 ```
 
-This needs Python 3.10 or newer and git. On Ubuntu and Debian, `python3 -m venv` also needs the package `python3-venv`. The last line installs PyTorch and the code of Pi3X, from which our trunk is made. The released weights of Pi3X (5.4 GB) are loaded from Hugging Face at the first start. A folder that holds them can be given instead with `--pi3x`.
+This needs Python 3.10 or newer and git. On Ubuntu and Debian, `python3 -m venv` also needs the package `python3-venv`. The last line installs PyTorch and the code of Pi3X, from which our backbone is made. The released weights of Pi3X (5.4 GB) are loaded from Hugging Face at the first start. A folder that holds them can be given instead with `--pi3x`.
 
 A graphics card with 10 GB of memory is enough. The processor works as well and takes 4 to 9 s per image. When Pi3X is loaded, it prints that a compiled version of RoPE2D is missing. This is harmless.
 
@@ -84,7 +84,7 @@ Put the weights into the folder `TreadMap` and the example into a folder `drives
 
 ## Run it on a prepared drive
 
-A drive is one file with the images, the lens, the own motion of the vehicle and, for the evaluation, the depth of a lidar. [docs/DATA.md](docs/DATA.md) explains it. The scripts in [scripts/prepare](scripts/prepare/README.md) make the drives of the paper from the public data sets.
+A drive is one file with the images, the intrinsics, the driven path of the vehicle and, for the evaluation, the depth of a lidar. [docs/DATA.md](docs/DATA.md) explains it. The scripts in [scripts/prepare](scripts/prepare/README.md) make the drives of the paper from the public data sets.
 
 ```bash
 python scripts/run.py drives/example.npz --weights treadmap.safetensors --output results/
@@ -101,8 +101,8 @@ model = TreadMap.from_pretrained("treadmap.safetensors")
 drive = prepare(Drive.load("drives/example.npz"))  # checks the gyroscope, finds the direction of travel
 result = run_drive(model, drive)                   # one key image after every 0.5 m driven
 
-result.depth_seen[50]      # 320 x 512, ground that is seen, metres along the optical axis
-result.depth_carries(50)   # ground that carries the vehicle
+result.depth_seen[50]      # 320 x 512, visible ground, metres along the optical axis
+result.depth_carries(50)   # supporting ground
 result.expected_error[50]  # expected relative error of both, 0.02 means 2 %
 
 frame = heightmap.strip_along_way(drive, start=20, length=20)
@@ -113,7 +113,7 @@ heightmap.join_depth_maps(drive, result.keys, result.depth_seen, frame, 20, 40).
 
 ## Run it on your own recording
 
-You need a front camera, the speed of the wheels and an inertial unit. The method does not use a lidar, it only serves as the truth. The [field recording guide](docs/field_recording/README.md) says what to record and how to calibrate. ROS 1 and ROS 2 recordings are turned into drives like this:
+You need a front camera, the speed of the wheels and an IMU. The method does not use a lidar, it only serves as the ground truth. The [field recording guide](docs/field_recording/README.md) says what to record and how to calibrate. ROS 1 and ROS 2 recordings are turned into drives like this:
 
 ```bash
 pip install ".[prepare]"
@@ -139,7 +139,9 @@ After `pip install ".[test]"`, `python -m pytest` runs the tests. Most of them n
 
 ## Training
 
-The scripts that train the trunk, the path ruler and the memory are in [train](train/README.md).
+The scripts that train the backbone, the path measurement and the scale memory are in [train](train/README.md).
+
+The code uses shorter names than the paper. The trunk is the backbone, the path ruler is the path measurement, the size is the scale, and the ground that carries is the supporting ground.
 
 ## Licences
 
@@ -147,8 +149,8 @@ The scripts that train the trunk, the path ruler and the memory are in [train](t
 |---|---|
 | Code | [BSD 3-Clause](LICENSE) |
 | Weights and results | [CC BY-NC 4.0](LICENSE-WEIGHTS.md), because the weights start from Pi3X, whose weights have this licence |
-| Code of Pi3, installed separately | [BSD 3-Clause](https://github.com/yyfz/Pi3/blob/main/LICENSE), some files under other licences. `pos_embed.py`, which the trunk needs, is under CC BY-NC-SA 4.0 |
-| Drives, pictures and 3D views made from a data set | the licence of this data set, see [scripts/prepare](scripts/prepare/README.md#public-data-sets) |
+| Code of Pi3, installed separately | [BSD 3-Clause](https://github.com/yyfz/Pi3/blob/main/LICENSE), some files under other licences. `pos_embed.py`, which the backbone needs, is under CC BY-NC-SA 4.0 |
+| Drives, images and 3D views made from a data set | the licence of this data set, see [scripts/prepare](scripts/prepare/README.md#public-data-sets) |
 
 ## Citation
 

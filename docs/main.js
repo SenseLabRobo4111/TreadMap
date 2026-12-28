@@ -91,7 +91,7 @@ still.addEventListener("change", setMotion);
 setMotion();
 
 // ---------------------------------------------------------------------------
-// The table: flat ground, the best of two groups by the mean error of the seen ground, and three fixed methods
+// The table: flat ground, the best of two groups by the mean error of the visible ground, and three fixed methods
 
 function fillTable({ data_sets, rows }) {
   const mean = data_sets.indexOf("Mean");
@@ -102,7 +102,7 @@ function fillTable({ data_sets, rows }) {
   const chosen = [
     [named("Flat ground"), "no network"],
     [best("Single images"), "best on single images"],
-    [best("Streaming"), "best streaming rival"],
+    [best("Streaming"), "best streaming baseline"],
     [named("MapAnything"), "with odometry"],
     [named("Pi3X"), "with odometry"],
     [rows.find((row) => row.ours), ""],
