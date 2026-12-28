@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "treadmap"
+description = "Streaming 3D reconstruction of off-road ground from one camera, the wheels and the inertial unit"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "BSD-3-Clause"
+license-files = ["LICENSE", "LICENSE-WEIGHTS.md"]
+dynamic = ["version"]
+dependencies = [
+    "torch>=2.5",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "opencv-python-headless>=4.8",
+    "safetensors",
+    "huggingface_hub",
+    "pi3 @ git+https://github.com/yyfz/Pi3@a65e87ee9fb84ee4fd7a15ff8d8a26d16119da99",
+]
+
+[project.optional-dependencies]
+prepare = ["rosbags", "pyyaml", "kiss-icp"]
+test = ["pytest", "pyyaml", "rosbags", "ruff"]
+
+[project.urls]
+Homepage = "https://senselabrobo4111.github.io/TreadMap/"
+Repository = "https://github.com/SenseLabRobo4111/TreadMap"
+
+[tool.setuptools]
+packages = ["treadmap"]
+
+[tool.setuptools.dynamic]
+version = { attr = "treadmap.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.format]
+exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "W"]

@@ -1,0 +1,139 @@
+# TreadMap
+
+**Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction**
+
+[Project page](https://senselabrobo4111.github.io/TreadMap/) | [Drive files](docs/DATA.md) | [Field recording guide](docs/field_recording/README.md) | [Training](train/README.md)
+
+TreadMap draws the ground in front of a vehicle in metres, image by image, from one camera, the wheels and the inertial unit. It checks every picture against the driven path, against the places that the wheels have touched since, and against the plane on which they stand, and a memory of the size notices when the wheels slip. For every image it returns two depth maps, one of the ground that is seen and one of the ground that carries the vehicle, and says how far each may be off.
+
+![Snow, trees and a building appear in 3D while the vehicle drives, with the camera image in the corner](docs/assets/clips/hero.webp)
+
+*60 m through fresh snow, 9 times faster than the drive. Each place appears with the height of the finished map. Made from a recording of the [FoMo](https://fomo.norlab.ulaval.ca/) data set ([Boxan et al.](https://doi.org/10.1177/02783649261491481), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).*
+
+## Results
+
+Mean height error of the ground 2 to 12 m ahead, over five public data sets (FoMo, RELLIS-3D, GO, BotanicGarden and TAIL) with 38 test drives and 17 km. Four of the data sets are not in the training. The rivals run with their released code and weights, and those that can use the lens and the odometry get them. They give one ground only, and it is used for both. Flat ground is the plane on which the wheels stand, without any network.
+
+| Method | Parameters (billions) | Ground that is seen (cm) | Ground that carries (cm) |
+|---|---|---|---|
+| Flat ground |  | 14.3 | 10.7 |
+| *Single images with the true lens* | | | |
+| UniDepthV2 | 0.35 | 175 | 194 |
+| Depth Anything 3 | 0.33 | 26.6 | 23.6 |
+| MoGe-3 | 1.25 | 54.9 | 50.1 |
+| Depth Pro 2 | 0.33 | 26.3 | 24.5 |
+| *Streaming networks* | | | |
+| LongStream | 1.19 | 26.9 | 31.2 |
+| LingBot-Map | 1.16 | 24.5 | 22.1 |
+| SURE-Map | 1.21 | 29.5 | 27.3 |
+| ABot-Recon | 1.00 | 10.3 | 10.9 |
+| Stable3R | 0.95 | 64.3 | 64.5 |
+| LingBot-Map 2.0 | 1.16 | 18.4 | 17.4 |
+| *Several images and the odometry* | | | |
+| PTC-Depth | 0.34 | 13.2 | 11.4 |
+| MapAnything | 1.23 | 8.2 | 7.3 |
+| π⁴ | 0.50 | 9.4 | 8.6 |
+| Pi3X | 1.36 | 6.5 | 5.6 |
+| **TreadMap** | 0.90 | **3.6** | **4.4** |
+
+The parameters are the weights in the released files, for TreadMap those that run for one image. 1.22 billion are stored, because some layers have two states. The 1.36 billion of Pi3X include 0.30 billion of a depth encoder that is not used here.
+
+TreadMap is the mean of three trainings. The file [docs/assets/results.json](docs/assets/results.json) holds the single data sets and the tests with faulty wheels, gyroscopes and images. All methods ran on recordings, image by image in their order, and not on a vehicle.
+
+## Installation
+
+```bash
+git clone https://github.com/SenseLabRobo4111/TreadMap.git
+cd TreadMap
+python3 -m venv .venv            # an environment of its own. Many systems refuse to install without one
+source .venv/bin/activate        # once in every new terminal
+pip install .
+```
+
+This needs Python 3.10 or newer and git. On Ubuntu and Debian, `python3 -m venv` also needs the package `python3-venv`. The last line installs PyTorch and the code of Pi3X, from which our trunk is made. The released weights of Pi3X (5.4 GB) are loaded from Hugging Face at the first start. A folder that holds them can be given instead with `--pi3x`.
+
+A graphics card with 10 GB of memory is enough. The processor works as well and takes 4 to 9 s per image. When Pi3X is loaded, it prints that a compiled version of RoPE2D is missing. This is harmless.
+
+## Weights and an example
+
+Three files belong to the [release](https://github.com/SenseLabRobo4111/TreadMap/releases) of this repository. **They are not there yet.**
+
+| File | Size | Content |
+|---|---|---|
+| `treadmap.safetensors` | 669 MB | the weights of TreadMap |
+| `example.npz` | 54 MB | a drive of 64 m on a gravel road, cut out of a recording of FoMo |
+| `directions.zip` | 0.6 MB | the directions of travel that the paper used for its test drives, see [Evaluation](#evaluation) |
+
+Put the weights into the folder `TreadMap` and the example into a folder `drives` inside it.
+
+## Run it on a prepared drive
+
+A drive is one file with the images, the lens, the own motion of the vehicle and, for the evaluation, the depth of a lidar. [docs/DATA.md](docs/DATA.md) explains it. The scripts in [scripts/prepare](scripts/prepare/README.md) make the drives of the paper from the public data sets.
+
+```bash
+python scripts/run.py drives/example.npz --weights treadmap.safetensors --output results/
+python scripts/evaluate.py results/ --drives drives/
+```
+
+The second line prints the height errors of both grounds. The same in Python, with a coloured height map of 20 m of the way at the end:
+
+```python
+from treadmap import Drive, TreadMap, heightmap, run_drive
+from treadmap.motion import prepare
+
+model = TreadMap.from_pretrained("treadmap.safetensors")
+drive = prepare(Drive.load("drives/example.npz"))  # checks the gyroscope, finds the direction of travel
+result = run_drive(model, drive)                   # one key image after every 0.5 m driven
+
+result.depth_seen[50]      # 320 x 512, ground that is seen, metres along the optical axis
+result.depth_carries(50)   # ground that carries the vehicle
+result.expected_error[50]  # expected relative error of both, 0.02 means 2 %
+
+frame = heightmap.strip_along_way(drive, start=20, length=20)
+heightmap.join_depth_maps(drive, result.keys, result.depth_seen, frame, 20, 40).save_ply("ground.ply")
+```
+
+`TreadMap.step` takes one image at a time with everything that the vehicle knows at this moment. Its state never grows. `draw_ground` in [treadmap/pipeline.py](treadmap/pipeline.py) shows how to feed it. The head of [treadmap/\_\_init\_\_.py](treadmap/__init__.py) explains the words that the code uses.
+
+## Run it on your own recording
+
+You need a front camera, the speed of the wheels and an inertial unit. The method does not use a lidar, it only serves as the truth. The [field recording guide](docs/field_recording/README.md) says what to record and how to calibrate. ROS 1 and ROS 2 recordings are turned into drives like this:
+
+```bash
+pip install ".[prepare]"
+python scripts/prepare/rosbag.py A1/ A2/ --calibration calibration.yaml --output drives/
+python scripts/run.py drives/ --weights treadmap.safetensors --output results/
+```
+
+The first script also finds the pose of the camera on the vehicle, and for this it needs a lidar in one of the recordings. Without any lidar, measure this pose and write the drive file as shown in [docs/DATA.md](docs/DATA.md#make-a-file-from-an-own-recording).
+
+## Evaluation
+
+```bash
+python scripts/evaluate.py results/ --drives drives/
+```
+
+This prints the height errors of both grounds for every drive and data set, with 95 % intervals, in the way of the paper. Drives without lidar are left out. The numbers differ a little from the paper, for three reasons:
+
+- The released weights are the first of the three trainings, and the paper shows the mean of all three. The errors of a data set differ by up to 0.1 cm.
+- `run.py` finds the direction of travel anew. For the paper, it was found before the poses of the cameras got their last correction. `run.py --directions directions/` takes the old directions, which are in `directions.zip`. On the drive `tail_c`, this changes the errors by 0.1 to 0.2 cm.
+- The results of single images change a little with the graphics card and the version of PyTorch. The mean error of `tail_c` changes by less than 0.01 cm.
+
+After `pip install ".[test]"`, `python -m pytest` runs the tests. Most of them need neither weights nor data. The head of each test file says which files the others look for.
+
+## Training
+
+The scripts that train the trunk, the path ruler and the memory are in [train](train/README.md).
+
+## Licences
+
+| What | Licence |
+|---|---|
+| Code | [BSD 3-Clause](LICENSE) |
+| Weights and results | [CC BY-NC 4.0](LICENSE-WEIGHTS.md), because the weights start from Pi3X, whose weights have this licence |
+| Code of Pi3, installed separately | [BSD 3-Clause](https://github.com/yyfz/Pi3/blob/main/LICENSE), some files under other licences. `pos_embed.py`, which the trunk needs, is under CC BY-NC-SA 4.0 |
+| Drives, pictures and 3D views made from a data set | the licence of this data set, see [scripts/prepare](scripts/prepare/README.md#public-data-sets) |
+
+## Citation
+
+Please cite the paper as given in [CITATION.cff](CITATION.cff). GitHub shows it under "Cite this repository".

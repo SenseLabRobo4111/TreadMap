@@ -1,0 +1,29 @@
+__pycache__/
+*.bag
+*.db3
+*.mcap
+report.txt
+preview.jpg
+!docs/assets/preview.jpg
+
+# made by the installation, by tests and by editors
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# weights, drives and results are too large for the repository. The tests look for them in these folders
+*.safetensors
+*.pt
+*.npz
+*.part
+*.npy
+*.ply
+/weights/
+/drives/
+/directions/
+/results/
+/research/
+/golden/

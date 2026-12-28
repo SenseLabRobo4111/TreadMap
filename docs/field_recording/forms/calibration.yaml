@@ -1,0 +1,33 @@
+# Fill in after the calibration. Lengths in metres, angles in degrees.
+date: ""                 # 2027-01-05
+vehicle: ""              # maker and model
+camera:
+  model: ""
+  width: 0               # pixels
+  height: 0
+  distortion_model: ""   # plumb_bob or equidistant
+  K: [0, 0, 0, 0]        # fx, fy, cx, cy
+  D: [0, 0, 0, 0, 0]
+  reprojection_error_px: 0
+  height_above_ground: 0       # centre of the lens, vehicle on level ground
+  ahead_of_front_axle: 0       # negative if the camera is behind the axle
+  left_of_centre_line: 0
+camera_from_lidar:       # x_camera = R * x_lidar + t, camera axes: x right, y down, z forward
+  R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+  t: [0, 0, 0]
+body_from_imu:           # x_body = R * x_imu, body axes: x forward, y left, z up
+  R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+wheels:
+  track_width: 0         # middle of the left wheels to middle of the right wheels
+  wheelbase: 0
+  radius_loaded: 0       # axle to ground
+  tyre_pressure_bar: 0
+straight_20m:
+  recording: ""          # its place seen from this file, for example calib/straight.bag
+  tape_measure: 20.00    # length by tape
+topics:
+  camera: ""
+  imu: ""
+  wheels: ""
+  lidar: ""
+notes: ""

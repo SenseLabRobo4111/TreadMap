@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TreadMap: Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction</title>
+<meta name="description" content="A streaming reconstruction network that joins the camera with the wheels and the inertial unit and returns the ground ahead in metres.">
+<meta name="color-scheme" content="light">
+<meta property="og:title" content="TreadMap">
+<meta property="og:description" content="Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://senselabrobo4111.github.io/TreadMap/assets/preview.jpg">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>TreadMap<span class="colon">: </span><span class="subtitle">Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction</span></h1>
+  <p class="authors">
+    <span>Rong Zhao<sup>1,2,†</sup></span>
+    <span>Haohua Que<sup>3,4,5,†</sup></span>
+    <span>Yukai Ma<sup>4,5</sup></span>
+    <span>Mingkai Liu<sup>6</sup></span>
+    <span>Haojia Gao<sup>7</sup></span>
+    <span>Aolin You<sup>8</sup></span>
+    <span>Qian Zhang<sup>4,5</sup></span>
+    <span>Fei Qiao<sup>4,*</sup></span>
+  </p>
+  <p class="places">
+    <span><sup>1</sup>North University of China</span>
+    <span><sup>2</sup>Tsinghua University, Tianjin</span>
+    <span><sup>3</sup>University of Georgia</span>
+    <span><sup>4</sup>Sense Lab, Tsinghua University, Beijing</span>
+    <span><sup>5</sup>Infinity Robotics</span>
+    <span><sup>6</sup>Peking University</span>
+    <span><sup>7</sup>Tsinghua University, Shenzhen</span>
+    <span><sup>8</sup>Beijing Institute of Technology, Zhuhai</span>
+    <span><sup>†</sup>Equal contribution</span>
+    <span><sup>*</sup>Corresponding author</span>
+  </p>
+  <p class="logos">
+    <a href="https://www.nuc.edu.cn/"><img src="assets/logos/nuc.webp" width="553" height="176" alt="North University of China"></a>
+    <a href="https://www.tsinghua.edu.cn/en/"><img src="assets/logos/thu.webp" width="535" height="176" alt="Tsinghua University"></a>
+    <a href="https://www.uga.edu/"><img src="assets/logos/uga.webp" width="514" height="168" alt="University of Georgia"></a>
+    <a href="https://english.pku.edu.cn/"><img src="assets/logos/pku.webp" width="625" height="176" alt="Peking University"></a>
+    <a href="https://senselabrobo4111.github.io/.github/"><img class="tall" src="assets/logos/senselab.webp" width="280" height="208" alt="Sense Lab"></a>
+    <img src="assets/logos/infinity.webp" width="453" height="160" alt="Infinity Robotics">
+    <a href="https://zh.bit.edu.cn/"><img class="flat" src="assets/logos/bitzh.webp" width="987" height="140" alt="Beijing Institute of Technology, Zhuhai"></a>
+  </p>
+  <p class="buttons">
+    <span>Paper (coming soon)</span>
+    <a href="https://github.com/SenseLabRobo4111/TreadMap">Code</a>
+    <a href="https://github.com/SenseLabRobo4111/TreadMap/blob/main/docs/DATA.md">Data</a>
+  </p>
+</header>
+
+<main>
+
+<!-- main.js starts the lower clips when they come on the screen and takes their controls away. Without it they have controls. -->
+
+<figure class="hero">
+  <video autoplay muted loop playsinline preload="metadata" poster="assets/clips/hero_poster.webp" width="1280" height="560" aria-label="Snow, trees and a building appear in 3D while the vehicle drives. At the end the whole driven piece is visible. The camera image is in the corner."><source src="assets/clips/hero.mp4" type="video/mp4"></video>
+  <figcaption>60 m through fresh snow from a FoMo recording, 9 times faster than the drive. <button type="button" id="pause" hidden>Pause all clips</button></figcaption>
+</figure>
+
+<p class="summary">Off the road, a vehicle needs the shape of the ground ahead in metres. TreadMap builds it from one camera, the wheels and an inertial unit. It checks every new picture against the path already driven and the ground already touched.</p>
+
+<section>
+  <h2>Reconstruction while driving</h2>
+  <div class="grid">
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_gravel_poster.webp" width="640" height="400" aria-label="A gravel road with trees and a building grows while the vehicle drives."><source src="assets/clips/grow_gravel.mp4" type="video/mp4"></video>
+      <figcaption>Gravel road <span>FoMo</span></figcaption>
+    </figure>
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_night_poster.webp" width="640" height="400" aria-label="A road grows in the light of the vehicle at night."><source src="assets/clips/grow_night.mp4" type="video/mp4"></video>
+      <figcaption>Road at night <span>FoMo</span></figcaption>
+    </figure>
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_grass_poster.webp" width="640" height="400" aria-label="A muddy grass track with puddles grows while the vehicle drives."><source src="assets/clips/grow_grass.mp4" type="video/mp4"></video>
+      <figcaption>Muddy grass track <span>RELLIS-3D</span></figcaption>
+    </figure>
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_forest_poster.webp" width="640" height="400" aria-label="A forest path with a fence grows while the vehicle drives."><source src="assets/clips/grow_forest.mp4" type="video/mp4"></video>
+      <figcaption>Spring forest <span>GO</span></figcaption>
+    </figure>
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_park_poster.webp" width="640" height="400" aria-label="A winding stone path between trees grows while the vehicle drives."><source src="assets/clips/grow_park.mp4" type="video/mp4"></video>
+      <figcaption>Park path <span>BotanicGarden</span></figcaption>
+    </figure>
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_beach_poster.webp" width="640" height="400" aria-label="A beach with a line of bushes grows while the vehicle drives."><source src="assets/clips/grow_beach.mp4" type="video/mp4"></video>
+      <figcaption>Sand beach <span>TAIL</span></figcaption>
+    </figure>
+  </div>
+  <p class="small">Made from public recordings, not on a vehicle. Depth maps of the network, laid on the path from the lidar and coloured from the camera images. Each place appears with the height of the finished map.</p>
+</section>
+
+<section id="own">
+  <h2>On our own vehicle</h2>
+  <figure>
+    <video controls muted loop playsinline preload="none" poster="assets/clips/own_poster.webp" width="1280" height="560" aria-label="The ground of a park with leaves and trees grows while a small tracked vehicle drives over it. The camera image is in the corner."><source src="assets/clips/own.mp4" type="video/mp4"></video>
+    <figcaption>22 m through leaves and dry grass. The vehicle is drawn from a 3D model at its true place, and the ground is our reconstruction.</figcaption>
+  </figure>
+  <div class="pair">
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/vehicle_poster.webp" width="720" height="450" aria-label="A small white tracked vehicle with a lidar drives through leaves."><source src="assets/clips/vehicle.mp4" type="video/mp4"></video>
+      <figcaption>The vehicle, filmed on another day</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/figures/own_route.webp" alt="A winding band of ground with leaves, seen from above, with the poses of the camera and after-images of the vehicle along it." loading="lazy" width="1600" height="1000">
+      <figcaption>A complete drive of 96 m with the poses of the camera</figcaption>
+    </figure>
+  </div>
+  <p class="small">Four drives, 274 m, recorded on 28 December 2026 and processed image by image. The network was not trained on this vehicle or this place. The vehicles in the long view are drawn larger than they are.</p>
+</section>
+
+
+<section id="slip">
+  <h2>Slipping wheels</h2>
+  <figure>
+    <video class="on-wide" controls muted loop playsinline preload="none" poster="assets/clips/slip.webp" width="1280" height="340" aria-label="The same forest track in snow three times: ours, Pi3X and MapAnything. The mean height errors are 3.1, 30.1 and 28.1 cm."><source src="assets/clips/slip.mp4" type="video/mp4"></video>
+    <video class="on-narrow" controls muted loop playsinline preload="none" poster="assets/clips/slip_narrow.webp" width="420" height="732" aria-label="The same forest track in snow three times: ours, Pi3X and MapAnything. The mean height errors are 3.1, 30.1 and 28.1 cm."><source src="assets/clips/slip_narrow.mp4" type="video/mp4"></video>
+    <figcaption>On the <b class="slip">orange</b> pieces the wheels turn twice as far as the vehicle moves. The ground of the rivals then drops by about 60 cm, and ours stays on the lidar.</figcaption>
+  </figure>
+  <p class="small">We changed the wheel data of this GO recording on 3 m of every 12 m. The errors are means over 43 m of road. TreadMap has met such slips in its training. The rivals run as released.</p>
+</section>
+
+<section id="grounds">
+  <h2>Two grounds</h2>
+  <figure class="medium">
+    <video controls muted loop playsinline preload="none" poster="assets/clips/two_grounds.webp" width="960" height="600" aria-label="Camera image in fresh snow with two nets ahead of the vehicle: the ground that is seen and below it the ground that carries."><source src="assets/clips/two_grounds.mp4" type="video/mp4"></video>
+    <figcaption>In fresh snow the vehicle sinks in. The network gives the ground that is <b class="seen">seen</b> and the ground that <b class="carries">carries</b>. The orange dots show where the vehicle stands <b class="slip">later</b>. <span class="set">FoMo</span></figcaption>
+  </figure>
+</section>
+
+<section id="method">
+  <h2>How it works</h2>
+  <ol class="points">
+    <li><img src="assets/figures/see.webp" alt="Camera image in fresh snow with the vehicle drawn at its later place and orange dots on the places that it touches." loading="lazy" width="960" height="580"><b>See.</b> The network draws the ground from every new image.</li>
+    <li><img src="assets/figures/check.webp" alt="Side view of the vehicle: an earlier look at a place that it touches now, and the plane on which it stands, below the seen ground." loading="lazy" width="960" height="580"><b>Check.</b> The path, the touched places and the standing plane measure its size.</li>
+    <li><img src="assets/figures/remember.webp" alt="Error of the size over 40 m of a drive. The path and the plane are off by up to 50 percent and more, and the memory stays near zero." loading="lazy" width="960" height="580"><b>Remember.</b> A memory holds the size when the wheels slip.</li>
+  </ol>
+  <p class="small"><a href="assets/figures/overview.webp">Full figure</a></p>
+</section>
+
+<section id="results">
+  <h2>Results</h2>
+  <table>
+    <thead><tr><th scope="col">Mean height error in cm</th><th scope="col">Ground that is seen</th><th scope="col">Ground that carries</th></tr></thead>
+    <!-- main.js writes these rows again from assets/results.json -->
+    <tbody id="rows">
+      <tr><th scope="row">Flat ground <span>no network</span></th><td>14.3</td><td>10.7</td></tr>
+      <tr><th scope="row">Depth Pro 2 <span>best on single images</span></th><td>26.3</td><td>24.5</td></tr>
+      <tr><th scope="row">ABot-Recon <span>best streaming rival</span></th><td>10.3</td><td>10.9</td></tr>
+      <tr><th scope="row">MapAnything <span>with odometry</span></th><td>8.2</td><td>7.3</td></tr>
+      <tr><th scope="row">Pi3X <span>with odometry</span></th><td>6.5</td><td>5.6</td></tr>
+      <tr class="ours"><th scope="row">TreadMap</th><td>3.6</td><td>4.4</td></tr>
+    </tbody>
+  </table>
+  <p class="small">2 to 12 m ahead, on recordings of 38 test drives from five public data sets. Rivals give one ground, used for both. The best of a group is chosen by the ground that is seen. <a href="https://github.com/SenseLabRobo4111/TreadMap#results">All methods</a></p>
+</section>
+
+<section id="cite">
+  <h2>Citation</h2>
+  <div class="bib">
+    <pre id="bib"><code>@misc{zhao2026treadmap,
+  title  = {TreadMap: Self-correcting fusion of vision and
+            wheel contact for off-road streaming 3D reconstruction},
+  author = {Zhao, Rong and Que, Haohua and Ma, Yukai and
+            Liu, Mingkai and Gao, Haojia and You, Aolin and
+            Zhang, Qian and Qiao, Fei},
+  year   = {2026},
+  howpublished = {\url{https://github.com/SenseLabRobo4111/TreadMap}}
+}</code></pre>
+    <button type="button" id="copy">Copy</button>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p><a href="https://github.com/SenseLabRobo4111/TreadMap/tree/main/docs/field_recording">Guide for your own recordings</a></p>
+  <p>Clips and pictures are made from
+    <a href="https://fomo.norlab.ulaval.ca/">FoMo</a> (<a href="https://doi.org/10.1177/02783649261491481">Boxan et al.</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>),
+    <a href="https://github.com/unmannedlab/RELLIS-3D">RELLIS-3D</a> (<a href="https://doi.org/10.1109/ICRA48506.2021.9561251">Jiang et al.</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>),
+    <a href="https://unmannedlab.github.io/the-great-outdoors-dataset/">GO</a> (<a href="https://doi.org/10.1109/IV66570.2026.11623979">Jiang et al.</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>),
+    <a href="https://github.com/robot-pesg/BotanicGarden">BotanicGarden</a> (<a href="https://doi.org/10.1109/LRA.2024.3359548">Liu et al.</a>, for academic purposes) and
+    <a href="https://tailrobot.github.io/">TAIL</a> (<a href="https://doi.org/10.1109/LRA.2024.3407411">Yao et al.</a>, <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>, commercial use on request) and keep these licences.
+    We cut and coloured the photographs and turned them into 3D views. The <a href="https://github.com/SenseLabRobo4111/TreadMap/blob/main/docs/assets/README.md">list of files</a> names the origin of every clip. We thank the people who made and shared these data sets.</p>
+  <p>The logos belong to the universities, the lab and the company. They name the homes of the authors and are not under the licences of this page.</p>
+  <p>Code: BSD 3-Clause. Weights and results: CC BY-NC 4.0, because the weights start from Pi3X, whose weights have this licence.</p>
+  <p class="full"><sup>1</sup>North University of China, Taiyuan, China. <sup>2</sup>Institute for Electronics and Information Technology in Tianjin, Tsinghua University, Tianjin, China. <sup>3</sup>School of Environmental, Civil, Agricultural and Mechanical Engineering, College of Engineering, University of Georgia, Athens, GA 30602, USA. <sup>4</sup>Sense Lab, Department of Electronic Engineering, Tsinghua University, Beijing, China. <sup>5</sup>Infinity Robotics, Beijing, China. <sup>6</sup>School of Software and Microelectronics, Peking University, Beijing, China. <sup>7</sup>Tsinghua Shenzhen International Graduate School, Tsinghua University, Shenzhen, China. <sup>8</sup>Beijing Institute of Technology, Zhuhai, China. <sup>†</sup>These authors contributed equally to this work. <sup>*</sup>Corresponding author.</p>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
