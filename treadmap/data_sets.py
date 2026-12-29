@@ -49,7 +49,7 @@ VEHICLES: tuple[tuple[str, Vehicle], ...] = (
     (r"go_", Vehicle(-0.48, 1.107)),
     # BotanicGarden, AgileX Scout. Published values.
     (r"scout_", Vehicle(0.0, 1.0)),
-    # TAIL, AgileX Scout on wheels. From the validation drive, the height from the sand beside its wheels.
+    # TAIL, AgileX Scout Mini on wheels. From the validation drive, the height from the sand beside its wheels.
     (r"tail_", Vehicle(0.54, 1.047, origin_height=-0.109)),
     # CitrusFarm, Jackal. From the training drives.
     (r"jackal_", Vehicle(-0.62, 1.122)),

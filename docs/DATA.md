@@ -208,7 +208,7 @@ The dots have to follow the two tracks that the wheels leave in later images. If
 | RELLIS-3D | `rellis_00000` to `rellis_00004` | Warthog | 1.0 m | 38 degrees |
 | GO | `go_a` to `go_h` and `go_lot` (winter), `go_s_a` to `go_s_e` and `go_s_lot` (spring) | Warthog | 1.0 m | 71 degrees |
 | BotanicGarden | `scout_<recording>_gray` | Scout | 1.1 m | 73 degrees |
-| TAIL | `tail_a`, `tail_b`, `tail_c`, `tail_cal` | Scout | 0.5 m | 53 degrees |
+| TAIL | `tail_a`, `tail_b`, `tail_c`, `tail_cal` | Scout Mini | 0.5 m | 53 degrees |
 | CitrusFarm | `jackal_02`, `jackal_04`, `jackal_06` | Jackal | 0.3 m | 101 degrees |
 | GrandTour | `walker_<mission>` | ANYmal | 0.7 m | 94 degrees |
 
