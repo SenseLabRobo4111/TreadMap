@@ -34,12 +34,12 @@ from treadmap import metrics, motion
 from treadmap.drive import Drive, map_array
 
 MEASURES = {
-    "seen": "seen ground (cm)",
-    "carries": "carrying ground (cm)",
+    "seen": "visible ground (cm)",
+    "carries": "supporting ground (cm)",
     "shape": "shape alone (cm)",
-    "size": "size (%)",
+    "size": "scale (%)",
     "within_10cm": "within 10 cm (%)",
-    "map": "map (cm)",
+    "map": "height map (cm)",
 }
 
 # Drives of the test. The place of a drive in its row is the seed of its interval.

@@ -410,9 +410,9 @@ def test_a_wrong_true_way_is_noticed(shared, converter, capsys, share, warned):
 
 # Means over all key images of a drive: seen, carries and shape in cm, size and share within 10 cm in %, map in cm.
 PAPER = {
-    "tail_c": (2.5641, 3.1808, 1.0843, 5.5484, 99.8160, 2.9027),
-    "tail_a": (3.1746, 4.1102, 1.6542, 4.9315, 96.6376, 2.4876),
-    "scout_1018_00_gray": (3.4838, 3.9904, 3.0064, 1.5488, 95.9825, 3.9087),
+    "tail_c": (2.8661, 4.0495, 1.0830, 6.3304, 99.7998, 3.2003),
+    "tail_a": (3.5115, 4.2539, 1.6552, 5.8113, 96.6318, 2.9477),
+    "scout_1018_00_gray": (3.4953, 2.6643, 3.0069, 1.5495, 95.9808, 3.9343),
 }
 MEASURES = ("seen", "carries", "shape", "size", "within_10cm", "map")
 

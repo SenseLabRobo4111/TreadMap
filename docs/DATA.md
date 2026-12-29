@@ -94,7 +94,7 @@ np.save("example_direction.npy", drive.direction)                  # n x 2, degr
 drive = prepare(Drive.load("drives/example.npz"), np.load("example_direction.npy"))
 ```
 
-For the paper, the directions were solved before the camera poses got their last correction. Solved again from the prepared files, they differ by about 0.05 degrees on average. The height errors of the five test drives on which we tried it change by at most 0.13 cm. The old directions are in the file `directions.zip` of the release. `scripts/run.py --directions directions/` takes them, and `prepare(drive, direction, check_gyroscope=True)` does the same in Python with the check, as in the paper.
+For the paper, the directions were solved before the camera poses got their last correction. Solved again from the prepared files, they differ by about 0.05 degrees on average. This changes the height errors of the test drive `tail_c` by 0.1 to 0.2 cm. The old directions are in the file `directions.zip` of the release. `scripts/run.py --directions directions/` takes them, and `prepare(drive, direction, check_gyroscope=True)` does the same in Python with the check, as in the paper.
 
 ## The result file
 
