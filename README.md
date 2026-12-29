@@ -6,9 +6,9 @@
 
 TreadMap reconstructs the ground in front of a vehicle in metres, image by image, from one camera, the wheels and an IMU. It checks the scale of every depth map against the driven path, against the points that the wheels have touched since, and against the plane on which they stand, and a scale memory notices when the wheels slip. For every image it returns two depth maps, one of the visible ground and one of the supporting ground on which the wheels stand, and predicts the scale error of each.
 
-![Snow, trees and a building appear in 3D while the vehicle drives, with the camera image in the corner](docs/assets/clips/hero.webp)
+![The viewpoint follows the camera through fresh snow between trees, and the driven path, the wheel contacts and the earlier camera poses stay behind it](docs/assets/clips/hero.webp)
 
-*60 m through fresh snow, 9 times faster than the drive. Each place appears with the height of the finished map. Made from a recording of the [FoMo](https://fomo.norlab.ulaval.ca/) data set ([Boxan et al.](https://doi.org/10.1177/02783649261491481), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).*
+*60 m through fresh snow, 7 times faster than the drive. The snow is the finished map of the network on the path from the lidar, the trees and the sky are the camera images. Made from a recording of the [FoMo](https://fomo.norlab.ulaval.ca/) data set ([Boxan et al.](https://doi.org/10.1177/02783649261491481), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).*
 
 ## Results
 

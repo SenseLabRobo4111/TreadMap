@@ -61,8 +61,8 @@
 <!-- main.js starts the lower clips when they come on the screen and takes their controls away. Without it they have controls. -->
 
 <figure class="hero">
-  <video autoplay muted loop playsinline preload="metadata" poster="assets/clips/hero_poster.webp" width="1280" height="560" aria-label="Snow, trees and a building appear in 3D while the vehicle drives. At the end the whole driven piece is visible. The camera image is in the corner."><source src="assets/clips/hero.mp4" type="video/mp4"></video>
-  <figcaption>60 m through fresh snow from a FoMo recording, 9 times faster than the drive. <button type="button" id="pause" hidden>Pause all clips</button></figcaption>
+  <video autoplay muted loop playsinline preload="metadata" poster="assets/clips/hero_poster.webp" width="1280" height="560" aria-label="The viewpoint follows the camera through fresh snow between trees. Behind the camera stay the driven path, the wheel contacts and the earlier poses."><source src="assets/clips/hero.mp4" type="video/mp4"></video>
+  <figcaption>60 m through fresh snow from a FoMo recording, 7 times faster than the drive. The snow is our reconstruction, the trees and the sky are the camera images. <button type="button" id="pause" hidden>Pause all clips</button></figcaption>
 </figure>
 
 <p class="summary">Off the road, no map shows today's snow and ruts. A vehicle has to reconstruct the ground ahead by itself, while it drives and in metres. TreadMap does this with one camera, the wheels and an IMU. It checks the scale of every new depth map against the path already driven and the ground already touched.</p>
@@ -71,44 +71,44 @@
   <h2>Reconstruction while driving</h2>
   <div class="grid">
     <figure>
-      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_gravel_poster.webp" width="640" height="400" aria-label="A gravel road with trees and a building grows while the vehicle drives."><source src="assets/clips/grow_gravel.mp4" type="video/mp4"></video>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_gravel_poster.webp" width="960" height="600" aria-label="The viewpoint follows the camera along a gravel road with trees and a building."><source src="assets/clips/grow_gravel.mp4" type="video/mp4"></video>
       <figcaption>Gravel road <span>FoMo</span></figcaption>
     </figure>
     <figure>
-      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_night_poster.webp" width="640" height="400" aria-label="A road grows in the light of the vehicle at night."><source src="assets/clips/grow_night.mp4" type="video/mp4"></video>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_night_poster.webp" width="960" height="600" aria-label="The viewpoint follows the camera along a road in the light of the vehicle at night."><source src="assets/clips/grow_night.mp4" type="video/mp4"></video>
       <figcaption>Road at night <span>FoMo</span></figcaption>
     </figure>
     <figure>
-      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_grass_poster.webp" width="640" height="400" aria-label="A muddy grass track with puddles grows while the vehicle drives."><source src="assets/clips/grow_grass.mp4" type="video/mp4"></video>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_grass_poster.webp" width="960" height="600" aria-label="The viewpoint follows the camera along a muddy grass track with puddles."><source src="assets/clips/grow_grass.mp4" type="video/mp4"></video>
       <figcaption>Muddy grass track <span>RELLIS-3D</span></figcaption>
     </figure>
     <figure>
-      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_forest_poster.webp" width="640" height="400" aria-label="A forest path with a fence grows while the vehicle drives."><source src="assets/clips/grow_forest.mp4" type="video/mp4"></video>
-      <figcaption>Spring forest <span>GO</span></figcaption>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_forest_poster.webp" width="960" height="600" aria-label="The viewpoint follows the camera along a track through a forest in spring."><source src="assets/clips/grow_forest.mp4" type="video/mp4"></video>
+      <figcaption>Forest in spring <span>GO</span></figcaption>
     </figure>
     <figure>
-      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_park_poster.webp" width="640" height="400" aria-label="A winding stone path between trees grows while the vehicle drives."><source src="assets/clips/grow_park.mp4" type="video/mp4"></video>
-      <figcaption>Park path <span>BotanicGarden</span></figcaption>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_park_poster.webp" width="960" height="600" aria-label="The viewpoint follows the camera along a stone path between trees."><source src="assets/clips/grow_park.mp4" type="video/mp4"></video>
+      <figcaption>Path in a park <span>BotanicGarden</span></figcaption>
     </figure>
     <figure>
-      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_beach_poster.webp" width="640" height="400" aria-label="A beach with a line of bushes grows while the vehicle drives."><source src="assets/clips/grow_beach.mp4" type="video/mp4"></video>
-      <figcaption>Sand beach <span>TAIL</span></figcaption>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/grow_beach_poster.webp" width="960" height="600" aria-label="The viewpoint follows the camera along a beach with a line of bushes."><source src="assets/clips/grow_beach.mp4" type="video/mp4"></video>
+      <figcaption>Beach <span>TAIL</span></figcaption>
     </figure>
   </div>
-  <p class="small">Made from public recordings, not on a vehicle. Depth maps of the network, laid on the path from the lidar and coloured from the camera images. Each place appears with the height of the finished map.</p>
+  <p class="small">Made from public recordings, not on a vehicle. The ground is the finished map of the network on the path from the lidar, coloured from the camera images, with gaps filled in. The trees and the sky behind it are the camera images. The <b class="seen">blue</b> line is the driven path, and the <b class="slip">orange</b> dots are the wheel contacts.</p>
 </section>
 
 <section id="own">
   <h2>On our own vehicle</h2>
   <figure>
-    <video controls muted loop playsinline preload="none" poster="assets/clips/own_poster.webp" width="1280" height="560" aria-label="The ground of a park with leaves and trees grows while a small tracked vehicle drives over it. The camera image is in the corner."><source src="assets/clips/own.mp4" type="video/mp4"></video>
-    <figcaption>22 m through leaves and dry grass. The vehicle is drawn from a 3D model at its true place, and the ground is our reconstruction.</figcaption>
+    <video controls muted loop playsinline preload="none" poster="assets/clips/own_poster.webp" width="1280" height="560" aria-label="A small tracked vehicle, drawn half transparent, drives over leaves and dry grass. Then the viewpoint rises until the whole drive is visible, with after-images of the vehicle and the poses of the camera along it."><source src="assets/clips/own.mp4" type="video/mp4"></video>
+    <figcaption>A complete drive of 85 m through leaves and dry grass. The vehicle is drawn from a 3D model at its true place, and the ground is our reconstruction.</figcaption>
   </figure>
   <figure>
     <img src="assets/figures/own_route.webp" alt="A winding band of ground with leaves, seen from above, with the poses of the camera and after-images of the vehicle along it." loading="lazy" width="1600" height="1000">
-    <figcaption>A complete drive of 96 m with the poses of the camera</figcaption>
+    <figcaption>Another complete drive of 96 m with the poses of the camera</figcaption>
   </figure>
-  <p class="small">Four drives, 274 m, recorded on 28 December 2026 and processed image by image. The network was not trained on this vehicle or this place. The vehicles in the long view are drawn larger than they are.</p>
+  <p class="small">Four drives, 274 m, recorded on 28 December 2026 and processed image by image. The network was not trained on this vehicle or this place. In the long views the vehicles are drawn larger than they are.</p>
 </section>
 
 
