@@ -2,7 +2,7 @@
 
 **Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction**
 
-[Project page](https://senselabrobo4111.github.io/TreadMap/) | [Drive files](docs/DATA.md) | [Field recording guide](docs/field_recording/README.md) | [Training](train/README.md)
+[Project page](https://senselabrobo4111.github.io/TreadMap/) | [Video](https://senselabrobo4111.github.io/TreadMap/#video) | [Drive files](docs/DATA.md) | [Field recording guide](docs/field_recording/README.md) | [Training](train/README.md)
 
 TreadMap reconstructs the ground in front of a vehicle in metres, image by image, from one camera, the wheels and an IMU. It checks the scale of every depth map against the driven path, against the points that the wheels have touched since, and against the plane on which they stand, and a scale memory notices when the wheels slip. For every image it returns two depth maps, one of the visible ground and one of the supporting ground on which the wheels stand, and predicts the scale error of each.
 

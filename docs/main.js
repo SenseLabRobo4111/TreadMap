@@ -1,6 +1,6 @@
 "use strict";
 
-const clips = [...document.querySelectorAll("video")];
+const clips = [...document.querySelectorAll("video:not(.film)")];
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const button = document.getElementById("pause");
 const seen = new Set();     // clips on the screen
