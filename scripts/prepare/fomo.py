@@ -12,7 +12,8 @@ get a recording from the open archive. Its folder is used as it is published:
   calib/transforms.json, calib/zedx_left.json
 
 Every second image is used, five per second. The true motion comes from matching one scan per image (KISS-ICP), with the
-own motion as the first guess. The satellites only serve to find places where this went wrong.
+own motion as the first guess. The satellites only serve to find places where this went wrong. Their clock is off by up
+to 0.8 s on single days, so it is first set by the speed of the vehicle.
 
 Drives of the paper: all recordings of the blue route are for the test. green_2025-08-20-11-39, yellow_2025-03-10-17-22,
 magenta_2025-01-30-15-03 and yellow_2025-11-03-19-28 are for the validation, all others for the training.
@@ -146,6 +147,7 @@ def prepare(folder: Path, out: Path) -> None:
                 depth = shared.lidar_image(points, lens, nearest=1.0, window=5, deeper=1.15)
                 drive.add(image, corrected_depth(depth, lens, camera, speed[i]))
     vehicles = shared.levelled(np.array(vehicles), shared.at_times(times, inertial[:, 0], inertial[:, 4:7]))
+    delay = shared.clock_delay(times, vehicles[:, :3, 3], satellites[:, 0], satellites[:, 1:4])
     tracks = re.search(r"_2025-0[123]-", folder.name)
     drive.save(
         times,
@@ -156,7 +158,7 @@ def prepare(folder: Path, out: Path) -> None:
         speed=speed,
         still=stood,
         bad=missing,
-        pn=shared.at_times(times, satellites[:, 0], satellites[:, 1:4]),
+        pn=shared.at_times(times + delay, satellites[:, 0], satellites[:, 1:4]),
     )
 
 

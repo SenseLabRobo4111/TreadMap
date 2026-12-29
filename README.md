@@ -21,7 +21,7 @@ Mean height error of the ground 2 to 12 m ahead, over five public data sets (FoM
 | UniDepthV2 | 0.35 | 175 | 194 |
 | Depth Anything 3 | 0.33 | 26.6 | 23.6 |
 | MoGe-3 | 1.25 | 54.9 | 50.1 |
-| Depth Pro 2 | 0.33 | 26.3 | 24.5 |
+| Depth Pro 2 | 0.33 | 26.3 | 24.6 |
 | *Streaming networks* | | | |
 | LongStream | 1.19 | 26.9 | 31.2 |
 | LingBot-Map | 1.16 | 24.5 | 22.1 |
@@ -31,9 +31,9 @@ Mean height error of the ground 2 to 12 m ahead, over five public data sets (FoM
 | LingBot-Map 2.0 | 1.16 | 18.4 | 17.4 |
 | *Several images and odometry* | | | |
 | PTC-Depth | 0.34 | 13.2 | 11.4 |
-| MapAnything | 1.23 | 8.2 | 7.3 |
-| π⁴ | 0.50 | 9.4 | 8.6 |
-| Pi3X | 1.36 | 6.5 | 5.6 |
+| MapAnything | 1.23 | 8.2 | 7.4 |
+| π⁴ | 0.50 | 9.4 | 8.7 |
+| Pi3X | 1.36 | 6.5 | 5.7 |
 | **TreadMap** | 0.90 | **3.6** | **4.4** |
 
 The parameters are the weights in the released files, for TreadMap those that run for one image. 1.22 billion are stored, because some layers have two states. The 1.36 billion of Pi3X include 0.30 billion of a depth encoder that is not used here.

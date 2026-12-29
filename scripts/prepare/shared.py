@@ -51,6 +51,23 @@ def at_times(times: np.ndarray, known: np.ndarray, values: np.ndarray) -> np.nda
     return np.stack([np.interp(times, known, column) for column in values.T], 1)
 
 
+def clock_delay(times: np.ndarray, path: np.ndarray, other_times: np.ndarray, other_path: np.ndarray) -> float:
+    """Seconds by which the clock of another path is ahead, at most three.
+
+    The delay is the one at which the speeds of both paths agree best, over one second and in steps of 0.05 s.
+    """
+    grid = np.arange(times[0] + 4, times[-1] - 4, 0.05)
+
+    def speed(at: np.ndarray, known: np.ndarray, places: np.ndarray) -> np.ndarray:
+        step = at_times(at + 0.5, known, places[:, :2]) - at_times(at - 0.5, known, places[:, :2])
+        return np.linalg.norm(step, axis=1)
+
+    reference = speed(grid, times, path)
+    delays = np.arange(-60, 61) * 0.05
+    fits = [np.corrcoef(reference, speed(grid + delay, other_times, other_path))[0, 1] for delay in delays]
+    return float(delays[int(np.argmax(fits))])
+
+
 class Course:
     """Attitude and place of the vehicle over time. In between the given times, both change evenly."""
 
