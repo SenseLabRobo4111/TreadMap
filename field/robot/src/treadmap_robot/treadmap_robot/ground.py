@@ -13,7 +13,6 @@ import hashlib
 import os
 import shutil
 import subprocess
-from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -49,8 +48,11 @@ def build() -> ctypes.CDLL | None:
             return None
         folder.mkdir(parents=True, exist_ok=True)
         part = library.with_suffix(f".{os.getpid()}.part")
-        done = subprocess.run(["g++", "-O3", "-march=native", "-shared", "-fPIC", "-o", part, SOURCE], capture_output=True)
-        if done.returncode:
+        for more in (["-march=native"], []):  # not every compiler knows the processor
+            done = subprocess.run(["g++", "-O3", *more, "-shared", "-fPIC", "-o", part, SOURCE], capture_output=True)
+            if not done.returncode:
+                break
+        else:
             return None
         part.replace(library)
     code = ctypes.CDLL(str(library))
@@ -160,7 +162,8 @@ class GroundMap:
     """The maps of the last metres. origin_height: from the ground up to the origin of the vehicle axes."""
 
     def __init__(self, size: MapSize, origin_height: float = 0.0):
-        self.size, self.maps = size, deque()
+        self.size = size
+        self.maps: list[OneMap] = []  # never changed, only replaced: another thread may be reading it
         self.raise_ = np.array([0, 0, origin_height])
 
     def see(self, depth, lens, camera, attitude, place, way: float, sinkage: float) -> None:
@@ -177,18 +180,17 @@ class GroundMap:
         corner = np.floor(foot[:2] / s.cell).astype(int) - s.cells // 2
         shift = foot - [corner[0] * s.cell, corner[1] * s.cell, 0.0]
         p = p @ (attitude @ m.T).T.astype(np.float32) + shift.astype(np.float32)
-        self.maps.append(OneMap(corner, cells(p, s), way, float(sinkage)))
-        while way - self.maps[0].way > s.back:
-            self.maps.popleft()
+        new = OneMap(corner, cells(p, s), way, float(sinkage))
+        self.maps = [one for one in self.maps if way - one.way <= s.back] + [new]
 
     def joined(self, foot: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
         """The maps laid over each other around the robot: heights (nan: unseen), corner (m), foretold sinkage (m)."""
-        s = self.size
+        s, maps = self.size, self.maps
         n, corner = s.cells, np.floor(foot[:2] / s.cell).astype(int) - s.cells // 2
-        if not self.maps:
+        if not maps:
             return np.full((n, n), np.nan, np.float32), corner * s.cell, 0.0
-        layers = np.full((len(self.maps), n, n), np.nan, np.float32)
-        for layer, one in zip(layers, self.maps):
+        layers = np.full((len(maps), n, n), np.nan, np.float32)
+        for layer, one in zip(layers, maps):
             a, b = one.corner - corner
             u0, u1, v0, v1 = max(a, 0), min(a + n, n), max(b, 0), min(b + n, n)
             if u1 > u0 and v1 > v0:
@@ -197,7 +199,7 @@ class GroundMap:
         layers.sort(0)
         k = np.maximum(count - 1, 0)
         low, high = (np.take_along_axis(layers, i[None], 0)[0] for i in (k // 2, (k + 1) // 2))
-        sinkage = float(np.median([one.sinkage for one in list(self.maps)[-5:]]))
+        sinkage = float(np.median([one.sinkage for one in maps[-5:]]))
         return np.where(count > 0, 0.5 * (low + high), np.nan), corner * s.cell, sinkage
 
 

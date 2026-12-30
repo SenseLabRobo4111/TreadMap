@@ -21,7 +21,8 @@ RESULT = [
     "clock", "run", "attempt", "site", "block", "network", "route", "counts", "why_not", "arrived", "hits", "stuck",
     "taken_over", "sinkage_cm", "to_goal_m", "remark",  # what the persons say
     "planner_end", "reached_percent", "driving_s", "standing_s", "way_m", "own_to_goal_m", "guard_stops",
-    "guard_reasons", "button_released", "largest_tilt", "foretold_sinkage_cm", "network_s", "key_images", "folder",
+    "guard_reasons", "button_released", "largest_tilt", "foretold_sinkage_cm", "network_s", "key_images",
+    "delay_s", "delay_95_s", "images_per_s", "waited_percent", "gpu_percent", "gpu_memory_mb", "power_w", "folder",
     "settings",  # what the programs say
 ]  # fmt: skip
 

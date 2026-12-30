@@ -35,3 +35,4 @@ dist/
 /field/models/*/
 *.so
 !/field/robot/src/treadmap_robot/test/*.npz
+!/field/robot/src/treadmap_robot/treadmap_robot/data/*.npz

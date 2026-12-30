@@ -230,6 +230,12 @@ def stand_costs(feet: Feet, ground, corner, foot, heading: float, now: float, wa
     return (values / feet.limits).max(-1), lines
 
 
+def with_limits(costs: np.ndarray, by_ground: np.ndarray) -> np.ndarray:
+    """Costs of the traversability output, and the four limits have a veto: a stand that breaks one of them is blocked as
+    well. Free ways keep the order of the output. This is TreadMap in the paper."""
+    return np.where(by_ground > 1, np.maximum(costs, by_ground), costs)
+
+
 # ------------------------------------------------------------------------------------------------------ the choice
 
 

@@ -47,6 +47,11 @@ class Settings:
         text = self.path.read_text()
         self.fingerprint = hashlib.md5(text.encode()).hexdigest()[:8]
         raw = yaml.safe_load(text)
+        for part, values in (raw.pop("instead", None) or {}).items():  # other values for another computer
+            unknown = set(values) - set(raw[part])
+            if unknown:
+                raise KeyError(f"unknown values in {part}: {', '.join(sorted(unknown))}")
+            raw[part].update(values)
         for part, values in changes.items():
             unknown = set(values) - set(raw[part])
             if unknown:

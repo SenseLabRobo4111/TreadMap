@@ -8,7 +8,7 @@ need "gamepad" '[ -d /opt/ros/humble/share/joy ]' "sudo apt install ros-humble-j
 need "recording as mcap" '[ -d /opt/ros/humble/share/rosbag2_storage_mcap ]' "sudo apt install ros-humble-rosbag2-storage-mcap"
 need "Python packages" 'python3 -c "import numpy, scipy, cv2, yaml"' "sudo apt install python3-numpy python3-scipy python3-opencv python3-yaml"
 need "compiler" 'command -v g++' "sudo apt install g++   (works without it, but slower)"
-need "graphics card" 'nvidia-smi' "driver of the card"
+need "graphics card" '[ -e /etc/nv_tegra_release ] || nvidia-smi' "driver of the card (on a Jetson: JetPack)"
 colcon build --base-paths src 2>&1 | grep -E "Finished|Failed|rror"; source env.sh
 need "tests" '(cd src/treadmap_robot && python3 -m pytest -q -p no:cacheprovider test)' "cd src/treadmap_robot && python3 -m pytest test"
 python3 - <<'P' || bad=1

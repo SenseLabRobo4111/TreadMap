@@ -89,6 +89,7 @@ ros2 run treadmap_robot report                # 晚上看结果
 | 显示的内容 | 怎么做 |
 |---|---|
 | let go of the button, look, and press it again | 照做：松开，看清楚，再按。每次停车后都这样 |
+| waits for the network（`drives` 的屏幕） | 不用做任何事。网络慢，机器人会等它算完再自己继续。请一直按住按钮 |
 | the network does not answer | 等 5 秒。如果不恢复，按回车结束这次行驶，回答问题，查看 `network_*.log` |
 | 反复出现 no images / no data from ... | 启动驱动的终端里执行过 `source env.sh` 吗？线松了吗？运行 `check` |
 | something is solid close in front | 雷达看到了障碍物。先看清楚。如果真的过不去，这次行驶结束：未到达 |

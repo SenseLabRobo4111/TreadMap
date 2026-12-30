@@ -37,4 +37,4 @@ sites:
 record:
   # topics that the main recording leaves out, a regular expression. Satellite positions go into a recording of their own
   leave_out: "(.*)(gps|gnss|rtk|navsat|fix)(.*)"
-  megabytes_per_second: 85     # three raw cameras and the lidar, as in the recordings of 28 December
+  megabytes_per_second: 85     # three raw cameras and the lidar

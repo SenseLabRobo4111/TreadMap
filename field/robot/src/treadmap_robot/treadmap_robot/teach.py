@@ -46,8 +46,8 @@ class Teacher(Node):
         self.lock = threading.Lock()
         self.path = OwnPath(self.s.imu, self.s.vehicle.tracks_over_true_way)
         self.at = -math.inf
-        self.create_subscription(Imu, self.s.topics.imu, self.on_imu, m.SENSOR)
-        self.create_subscription(TwistStamped, self.s.topics.tracks, self.on_tracks, m.SENSOR)
+        self.create_subscription(Imu, self.s.topics.imu, self.on_imu, m.EVERY)
+        self.create_subscription(TwistStamped, self.s.topics.tracks, self.on_tracks, m.EVERY)
 
     def on_imu(self, x: Imu) -> None:
         w, a = x.angular_velocity, x.linear_acceleration

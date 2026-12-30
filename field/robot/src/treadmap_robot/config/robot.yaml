@@ -8,7 +8,7 @@ topics:
   imu: /imu/data_raw                        # sensor_msgs/Imu, 200 per second
   tracks: /chassis/velocity                 # geometry_msgs/TwistStamped, 50 per second
   lidar: /lidar/points                      # sensor_msgs/PointCloud2, 10 per second. Only the guard and the later truth
-  command: /control/cmd_vel                 # ASK. In the recordings of 28 December it is this topic. The driver of the maker listens to /cmd_vel
+  command: /control/cmd_vel                 # ASK. In the recordings of this robot it is this topic. The driver of the maker listens to /cmd_vel
   command_type: TwistStamped                # ASK. TwistStamped in the recordings, Twist for the driver of the maker
   joystick: /joy                            # from the ROS package joy
 
@@ -85,6 +85,8 @@ planner:
   rate: 20.0
   turn_change: 1.0                          # rad/s per second
   run_up: 4.0                               # metres straight ahead before the planner decides. All networks need 12 key images
+  wait_from: 1.0                            # metres driven since the newest finished image: from here it drives slower
+  wait_way: 1.5                             # and here it stands and waits. It goes on by itself when the next ground is there
   next_point: 1.5                           # a route with several points: closer than this, it heads for the next one
   arrived: 0.5                              # it stops at this distance to the goal by its own path
   passed: 1.2                               # or closer than this, when the distance begins to grow again
@@ -98,4 +100,10 @@ eye:
   image_distance: 0.05                      # metres between two images that the own path uses, as in the paper
   ways_rate: 5.0                            # so often per second the ways are judged again from the place of the vehicle
   longest_computing: 2.5                    # a network that computes longer counts as dead
-  ground_way: 1.5                           # metres that the vehicle may drive after the newest finished image
+  ground_way: 2.5                           # metres after the newest finished image at which the guard stops, if the planner has not
+  stream_waiting: 3                         # key images that may wait for TreadMap. More: the oldest ones are left out
+
+# Jetson: for a slow computer take the # away from the next three lines. In sites.yaml also `seconds: 400`.
+#instead:
+#  eye: {longest_computing: 8.0, stream_waiting: 1}
+#  planner: {speed: 0.25}

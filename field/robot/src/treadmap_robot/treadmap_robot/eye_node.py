@@ -58,8 +58,8 @@ class EyeNode(Node):
         listen = self.create_subscription
         listen(Image, t.image, self.on_image, m.SENSOR)
         listen(CameraInfo, t.camera_info, self.on_info, m.SENSOR)
-        listen(Imu, t.imu, self.on_imu, m.SENSOR)
-        listen(TwistStamped, t.tracks, self.on_tracks, m.SENSOR)
+        listen(Imu, t.imu, self.on_imu, m.EVERY)
+        listen(TwistStamped, t.tracks, self.on_tracks, m.EVERY)
         listen(String, m.PLAN, self.on_plan, m.NEWEST)
         listen(String, m.ORDER, self.on_order, m.KEPT)
         self.create_timer(0.05, self.tell)
@@ -111,7 +111,7 @@ class EyeNode(Node):
         self.alive.publish(m.pack(dict(
             fine=fine, text=text, net=self.name, test=self.stand_in, run=e.run, loaded=self.network.loaded, keys=e.key_count,
             way=round(e.way, 2), ground_way=None if newest is None else round(newest.way, 2), memory=round(e.memory, 1),
-            seconds={k: round(v, 3) for k, v in e.seconds.items()}, sinkage=round(e.sinkage, 3),
+            seconds={k: round(v, 3) for k, v in dict(e.seconds).items()}, sinkage=round(e.sinkage, 3),
         )))  # fmt: skip
 
     def tell_path(self, stamp) -> None:

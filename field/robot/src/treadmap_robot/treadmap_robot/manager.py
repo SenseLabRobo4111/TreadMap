@@ -31,6 +31,7 @@ from std_msgs.msg import Bool, String
 from . import messages as m
 from .check import Checker
 from .drives import Drives, base_folder, length_of, read_points
+from .load_node import LOAD
 from .nets.client import die_with_parent
 from .satellite import outside_pattern, satellite_topics, write_track
 from .settings import Settings, config_file
@@ -50,6 +51,7 @@ class Listener(Node):
         self.create_subscription(String, m.GUARD, self.on_guard, m.NEWEST)
         self.create_subscription(String, m.ALIVE, self.on_alive, m.NEWEST)
         self.create_subscription(String, m.PLAN, self.on_plan, m.NEWEST)
+        self.create_subscription(String, LOAD, self.on_load, m.NEWEST)
         self.guard, self.alive, self.plan = {}, {}, {}
         self.alive_at = self.guard_at = -1e9
         self.notes: list[tuple[float, str, dict]] | None = None  # what is written down during a drive
@@ -69,6 +71,11 @@ class Listener(Node):
         self.plan = m.unpack(x)
         if self.notes is not None and self.plan.get("run"):
             self.reached = max(self.reached, float(self.plan.get("reached", 0)))
+            self.notes.append((time.monotonic(), "plan", {k: self.plan.get(k) for k in ("state", "image", "delay")}))
+
+    def on_load(self, x: String) -> None:
+        if self.notes is not None:
+            self.notes.append((time.monotonic(), "load", m.unpack(x)))
 
     def send_order(self, row: dict | None) -> None:
         if row is None:
@@ -85,7 +92,8 @@ class Program:
 
     def __init__(self, command: list[str], log: Path):
         self.out = open(log, "a")
-        self.p = subprocess.Popen(command, stdout=self.out, stderr=subprocess.STDOUT, start_new_session=True,
+        # no keyboard for it: `ros2 bag record` would take the keys away that the persons press here
+        self.p = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=self.out, stderr=subprocess.STDOUT, start_new_session=True,
                                   preexec_fn=lambda: die_with_parent(signal.SIGINT))  # fmt: skip
 
     @property
@@ -159,6 +167,30 @@ def questions(facts: dict, read=input, limit: float = 1.5) -> dict:
         shown = ", ".join(f"{k} {v}" for k, v in a.items() if v != "")
         if ask_yes(f"\n    {shown}\n    Is this right?", read):
             return a
+
+
+def real_time(notes: list, first: float | None, last: float | None) -> dict:
+    """Does the network work in real time, and what does it cost? From the first to the last motion of a drive.
+
+    delay: from the time stamp of an image to the first choice of a way that rests on it. images_per_s: images whose
+    ground came into use. waited: share of the time in which the planner let the robot stand until the next ground came.
+    """
+    if first is None or last is None or last - first < 1:
+        return {}
+    plans = [s for t, k, s in notes if k == "plan" and first <= t <= last]
+    delays = {s["image"]: s["delay"] for s in plans if s["image"] is not None and s["image"] > 0}
+    waits = [s["state"] == "waits for the network" for s in plans]
+    out = dict(images_per_s=round(len(delays) / (last - first), 2))
+    if delays:
+        v = np.array(list(delays.values()), float)
+        out |= dict(delay_s=round(float(np.median(v)), 3), delay_95_s=round(float(np.percentile(v, 95)), 3))
+    if waits:
+        out["waited_percent"] = round(100 * float(np.mean(waits)), 1)
+    for name, key in (("gpu_percent", "gpu"), ("gpu_memory_mb", "memory"), ("power_w", "power")):
+        v = [s[key] for t, k, s in notes if k == "load" and first <= t <= last and s.get(key) is not None]
+        if v:
+            out[name] = round(float(np.median(v)), 1)
+    return out
 
 
 # ----------------------------------------------------------------------------------------------------- the manager
@@ -363,6 +395,7 @@ class Manager:
             foretold_sinkage_cm=round(100 * float(np.median(sinkage)), 1) if sinkage and row["network"] == "treadmap" else "",
             network_s=round(float(np.median(seconds)), 3) if seconds else "",
             key_images=max((s.get("keys", 0) for s in eye), default=0),
+            **real_time(notes, first, last),
         )
 
     def finish(self, row: dict, facts: dict) -> None:

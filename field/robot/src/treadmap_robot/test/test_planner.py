@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from treadmap_robot import ground as G
 from treadmap_robot.planner import (WARTHOG, WARTHOG_RULES, Feet, Plan, Planner, Task, bunker, candidates, choose, follow,
-                                    stand_costs)  # fmt: skip
+                                    stand_costs, with_limits)  # fmt: skip
 from treadmap_robot.planner_node import Driver
 from treadmap_robot.settings import Settings
 
@@ -95,11 +95,12 @@ def test_raster_with_and_without_compiler():
 
 
 def test_same_choices_as_the_frozen_planner():
-    """golden_planner.npz was made with the frozen program itself (compare/golden.py)."""
+    """golden_planner.npz was made with the frozen program itself."""
     file = Path(__file__).with_name("golden_planner.npz")
     if not file.exists():
         pytest.skip("no file")
-    z = np.load(file)
+    z = dict(np.load(file))  # 13 depth maps of TreadMap on the public example drive
+    z["depth"] = np.repeat(np.repeat(z["depth"], 4, 1), 4, 2).astype(np.float32)
     for name, body, rules in (("warthog", WARTHOG, WARTHOG_RULES), ("bunker", BODY, RULES)):
         half = z["half"]
         p, m = Planner(body, rules, Task(z["goal"], float(half))), G.GroundMap(rules.map)
@@ -112,10 +113,10 @@ def test_same_choices_as_the_frozen_planner():
             assert np.abs(c.price - z[name + "_price"][i][: len(c.price)]).max() < 1e-3
 
 
-def message(**changes):
+def message(way=10.0, **changes):
     ways = candidates(RULES, None)
-    d = dict(run="A1", net="x", way=10.0, ahead=8.0, left=0.0, heading=0.0, now=0.0, ways=ways.tolist(), stays=False,
-             costs=np.zeros((len(ways), 48)).tolist(), image_number=7)  # fmt: skip
+    d = dict(run="A1", net="x", way=way, ahead=8.0, left=0.0, heading=0.0, now=0.0, ways=ways.tolist(), stays=False,
+             costs=np.zeros((len(ways), 48)).tolist(), image_number=7, image_way=way)  # fmt: skip
     return dict(d, **changes)
 
 
@@ -199,3 +200,60 @@ def test_it_looks_at_the_ground_behind_a_point_in_between():
     assert c.worst < 1  # the straight way hits the stone 1.5 m behind the point
     c = choose(RULES, Task(np.array([2.0, 0.0]), 3.0, None, last=True), costs, lines, ways, False, np.zeros(2), 0.0)
     assert abs(c.bend) < 0.1  # as in the simulation, nothing behind the goal counts
+
+
+def test_the_driver_waits_for_a_slow_network_and_goes_on_by_itself():
+    d = Driver(S)
+    d.open("A1", [(20.0, 1.0)], 3.0)
+    speeds = []
+    for behind in (0.3, 1.0, 1.25, 1.5, 1.9, 0.4):
+        d.ways(message(way=10.0, image_way=10.0 - behind, image_number=int(10 * behind), image_time=100.0), 1.0, 100.8)
+        speeds.append(d.command(1.0)["speed"])
+        assert d.command(1.0)["state"] == ("waits for the network" if behind >= 1.5 else "drives")
+    assert speeds[:2] == [S.planner.speed] * 2 and speeds[2] == pytest.approx(S.planner.speed / 2)
+    assert speeds[3:5] == [0.0, 0.0] and speeds[5] == S.planner.speed
+    assert d.command(1.0)["delay"] == pytest.approx(0.8) and d.command(1.0)["age"] == 0.0  # it waits with a fresh plan
+
+
+def test_the_block_for_the_jetson(tmp_path):
+    text = (Path(__file__).resolve().parents[1] / "config/robot.yaml").read_text()
+    start = text.index("#instead:")
+    file = tmp_path / "robot.yaml"
+    file.write_text(text[:start] + "\n".join(row[1:] if row.startswith("#") else row for row in text[start:].split("\n")))
+    slow = Settings(file)
+    assert (slow.planner.speed, slow.eye.longest_computing, slow.eye.stream_waiting) == (0.25, 8.0, 1)
+    assert slow.guard.tilt == S.guard.tilt and S.planner.speed == 0.45
+
+
+def test_the_map_is_read_while_it_grows():
+    """The network adds maps in one thread, the ways are judged in another one."""
+    import threading
+
+    m, seen, faults = G.GroundMap(RULES.map), [], []
+    depth, lens = np.full((20, 32), 3.0, np.float32), np.array([[30.0, 0, 16], [0, 30, 10], [0, 0, 1]])
+
+    def read():
+        try:
+            while len(seen) < 100000 and not done.is_set():
+                seen.append(m.joined(np.zeros(3))[0].shape)
+        except RuntimeError as fault:
+            faults.append(fault)
+
+    done, reader = threading.Event(), threading.Thread(target=read)
+    old = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        reader.start()
+        for k in range(300):
+            m.see(depth, lens, S.camera, np.eye(3), np.array([0.25 * k, 0, 0]), 0.25 * k, 0.0)
+    finally:
+        done.set()
+        reader.join()
+        sys.setswitchinterval(old)
+    assert not faults and len(seen) > 10 and len(m.maps) == 1 + int(RULES.map.back / 0.25)
+
+
+def test_limits_have_a_veto():
+    """TreadMap: free stands keep the cost of the traversability output, a stand over one of the four limits is blocked."""
+    output, ground = np.array([[0.2, 0.9, 0.3, 1.7]]), np.array([[0.8, 0.1, 1.4, 1.2]])
+    assert np.allclose(with_limits(output, ground), [[0.2, 0.9, 1.4, 1.7]])

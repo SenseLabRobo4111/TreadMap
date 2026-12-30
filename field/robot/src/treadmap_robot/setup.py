@@ -7,7 +7,7 @@ setup(
     name=name,
     version="0.1.0",
     packages=[name, name + ".nets"],
-    package_data={name: ["*.cpp"]},
+    package_data={name: ["*.cpp", "data/*.npz"]},
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + name]),
         ("share/" + name, ["package.xml"]),

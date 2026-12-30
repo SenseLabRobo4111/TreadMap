@@ -89,6 +89,7 @@ The terminal of the guard and `stops.csv` say why the robot stands.
 | What it says | What to do |
 |---|---|
 | let go of the button, look, and press it again | exactly this, after every stop |
+| waits for the network (screen of `drives`) | nothing. A slow network needs its time, the robot goes on by itself. Keep holding the button |
 | the network does not answer | wait 5 s. If it stays, end the drive with Enter, answer the questions, look at `network_*.log` |
 | no images / no data from ..., again and again | was `env.sh` sourced in the terminals of the drivers? Cable loose? Run `check` |
 | something is solid close in front | the lidar sees it. Look first. If the way is really blocked, the drive is over: not arrived |

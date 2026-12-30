@@ -99,6 +99,15 @@ def report(drives: Drives) -> str:
     out += table(["network", "drives", "stops by the guard", "time if arrived, s", "of it standing, s", "largest tilt, degrees",
                   "foretold sinkage, cm", "computing, s"], body)  # fmt: skip
 
+    out += ["## Real time, mean over the drives (smallest to largest)", ""]
+    numbers = lambda q, key: [number(r.get(key)) for r in q]  # noqa: E731
+    head = ["network", "image to decision, s", "95 of 100 images, s", "images used per s", "waited for the network, %", "load of the card, %",
+            "memory, GB", "power, W"]  # fmt: skip
+    out += table(head, [[NAMES.get(n, n), spread(numbers(of(n), "delay_s"), 2), spread(numbers(of(n), "delay_95_s"), 2),
+                         spread(numbers(of(n), "images_per_s"), 2), spread(numbers(of(n), "waited_percent")), spread(numbers(of(n), "gpu_percent")),
+                         spread([v / 1000 for v in numbers(of(n), "gpu_memory_mb")], 1), spread(numbers(of(n), "power_w"))] for n in networks])  # fmt: skip
+    out += ["Load, memory and power are those of the whole computer, as nvidia-smi or tegrastats give them.", ""]
+
     out += ["## What the persons say", ""]
     body = []
     for n in networks:

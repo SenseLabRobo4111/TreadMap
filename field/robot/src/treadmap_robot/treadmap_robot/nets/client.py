@@ -12,9 +12,12 @@ import time
 from multiprocessing.connection import Client
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 from .wire import pack, unpack
+
+JETSON = Path("/etc/nv_tegra_release").exists()
 
 
 def folders(values, robot: str):
@@ -45,12 +48,13 @@ class NetProcess:
         self.problem = f"{name}: not on this computer: {', '.join(missing)}" if missing else ""
         self.line = self.process = None
         self.beat_at, self.asked_at = -1e9, None
-        self.lock = threading.Lock()
+        self.lock, self.judge_lock, self.judge_line = threading.Lock(), threading.Lock(), None
         if self.problem:
             return
         environment = dict(os.environ, PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
         environment.pop("PYTHONPATH", None)  # the network has its own Python and must not see the one of ROS
-        environment.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+        if not JETSON:  # shared memory has no such segments
+            environment.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
         robot = os.environ.get("ROBOT", str(Path(__file__).resolve().parents[4]))
         environment.setdefault("TORCH_HOME", robot + "/envs/torch_home")  # MapAnything keeps a small part of its code there
         server = Path(__file__).with_name("server.py")
@@ -84,6 +88,16 @@ class NetProcess:
         if "error" in answer:
             raise RuntimeError(str(answer["error"]))
         return answer
+
+    def judge(self, **message) -> np.ndarray:
+        """Log odds for places of the vehicle, beside a running ask()."""
+        with self.judge_lock:
+            self.judge_line = self.judge_line or Client(self.socket + ".judge", "AF_UNIX")
+            self.judge_line.send_bytes(pack(message))
+            answer = unpack(self.judge_line.recv_bytes())
+        if "error" in answer:
+            raise RuntimeError(str(answer["error"]))
+        return answer["odds"]
 
     @property
     def loaded(self) -> bool:

@@ -12,6 +12,7 @@ a second.
 """
 
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -87,7 +88,7 @@ class Pi3XNet(Window):
         K[1] *= 322 / 320
         K = torch.from_numpy(K).float().to(self.device)[None, None].expand(1, n, 3, 3)
         poses = torch.from_numpy(self.poses()).float().to(self.device)[None]
-        with torch.no_grad(), torch.autocast(self.device, dtype=torch.bfloat16):
+        with torch.no_grad(), torch.autocast(self.device, dtype=torch.bfloat16, enabled=self.device == "cuda"):
             out = self.net(imgs=torch.stack(self.images)[None], intrinsics=K, poses=poses)
         places = out["camera_poses"][0, :, :3, 3].float().cpu().numpy()
         z = out["local_points"][0, -1, ..., 2].float() * math.exp(window_size(np.array(self.C), places))
@@ -101,7 +102,7 @@ class MapAnythingNet(Window):
         from mapanything.models import MapAnything
         from mapanything.utils.image import preprocess_inputs
 
-        self.torch, self.prepare = torch, preprocess_inputs
+        self.torch, self.prepare, self.device = torch, preprocess_inputs, device
         self.net = MapAnything.from_pretrained(s["weights"]).eval().to(device)
         self.reset()
 
@@ -110,7 +111,7 @@ class MapAnythingNet(Window):
         views = [dict(img=image, intrinsics=self.K.astype(np.float32), camera_poses=pose.astype(np.float32),
                       is_metric_scale=torch.tensor([True])) for image, pose in zip(self.images, self.poses())]  # fmt: skip
         with torch.no_grad():
-            out = self.net.infer(self.prepare(views), memory_efficient_inference=True, minibatch_size=1, use_amp=True,
+            out = self.net.infer(self.prepare(views), memory_efficient_inference=True, minibatch_size=1, use_amp=self.device == "cuda",
                                  amp_dtype="bf16", apply_mask=False, mask_edges=False)[-1]  # fmt: skip
         depth = out["depth_z"][0, ..., 0].float().cpu().numpy()
         rows, columns = depth.shape
@@ -131,11 +132,14 @@ class TreadMapNet:
         self.torch, self.tv, self.device, self.s = torch, tv, device, s
         self.net = TreadMap.from_pretrained(s["weights"], s["pi3x"], device)
         self.size = tv.VehicleSize(**s["vehicle"])
+        self.change = threading.Lock()  # judge() runs in a thread of its own, while the next image is computed
+        self.side = torch.cuda.Stream() if device == "cuda" else None  # so that it does not wait for that image
         self.reset()
 
     def reset(self) -> None:
         self.net.reset()
-        self.seen: deque = deque()
+        with self.change:
+            self.seen: deque = deque()
 
     def add(self, m: dict) -> None:
         touched = m["touched_back"], m["touched_where"], m["touched_depth"]
@@ -177,11 +181,15 @@ class TreadMapNet:
         ahead /= np.linalg.norm(ahead)
         turned = attitude @ np.stack([ahead, np.cross(up, ahead), up]).T
         origin = m["place"] + attitude @ np.array([m["camera"][0, 3], 0, 0])
-        self.seen.append(dict(way=float(m["way"]), yaw=math.atan2(turned[1, 0], turned[0, 0]), origin=origin[:2],
+        if self.device == "cuda":
+            torch.cuda.synchronize()  # the maps have to be finished before the other thread reads them
+        one = dict(way=float(m["way"]), yaw=math.atan2(turned[1, 0], turned[0, 0]), origin=origin[:2],
                               vehicle=vehicle, maps=maps, filled=level.filled, known=torch.isfinite(level.middle),
-                              whole=(image, patches, K, m["level"], float(np.linalg.norm(m["level"][:3, 3])))))  # fmt: skip
-        while self.seen[-1]["way"] - self.seen[0]["way"] > JOINED:
-            self.seen.popleft()
+                              whole=(image, patches, K, m["level"], float(np.linalg.norm(m["level"][:3, 3]))))  # fmt: skip
+        with self.change:
+            self.seen.append(one)
+            while self.seen[-1]["way"] - self.seen[0]["way"] > JOINED:
+                self.seen.popleft()
 
     def under(self, one: dict, ways):
         """Second step: log odds under the foot prints, and the share of each foot print that the image has seen."""
@@ -200,9 +208,15 @@ class TreadMapNet:
     def judge(self, m: dict) -> np.ndarray:
         """Log odds for places x, y, turn of the vehicle on the own path. The newest image that has seen most of the
         foot print decides, as in the simulation."""
+        with self.change:
+            known = list(self.seen)
+        with self.torch.cuda.stream(self.side) if self.side else contextlib.nullcontext():
+            return self.judge_with(known, m)
+
+    def judge_with(self, known: list, m: dict) -> np.ndarray:
         x, y, t = (np.asarray(m[k], float).ravel() for k in ("x", "y", "turn"))
         out, left = np.full(len(x), np.nan, np.float32), np.arange(len(x))
-        for one in list(self.seen)[::-1]:
+        for one in known[::-1]:
             if not len(left):
                 break
             c, s = math.cos(one["yaw"]), math.sin(one["yaw"])
@@ -302,6 +316,24 @@ def beat(path: str) -> None:
             continue
 
 
+def judge_beside(path: str, net) -> None:
+    """A second line only for judge(), so that ways can be judged while the network computes the next image."""
+    listener = Listener(path, "AF_UNIX")
+    while True:
+        try:
+            with listener.accept() as line:
+                while True:
+                    m, begin = unpack(line.recv_bytes()), time.perf_counter()
+                    try:
+                        answer = dict(odds=net.judge(m), seconds=time.perf_counter() - begin)
+                    except Exception:
+                        traceback.print_exc()
+                        answer = dict(error=traceback.format_exc()[-1500:])
+                    line.send_bytes(pack(answer))
+        except (OSError, EOFError):
+            continue
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--net", choices=NETS, required=True)
@@ -311,7 +343,7 @@ def main() -> None:
     args = parser.parse_args()
     s = json.loads(args.settings)
     sys.path[:0] = s["code"]
-    for name in (args.socket, args.socket + ".alive"):
+    for name in (args.socket, args.socket + ".alive", args.socket + ".judge"):
         if os.path.exists(name):
             os.unlink(name)
     listener = Listener(args.socket, "AF_UNIX")
@@ -324,6 +356,8 @@ def main() -> None:
         torch.cuda.set_per_process_memory_fraction(min(1.0, float(s["memory"]) / total))
         sync = torch.cuda.synchronize
     net = NETS[args.net](s, args.device)
+    if hasattr(net, "judge"):
+        threading.Thread(target=judge_beside, args=(args.socket + ".judge", net), daemon=True).start()
     print("READY", args.net, flush=True)
     while True:
         line = listener.accept()
@@ -337,8 +371,6 @@ def main() -> None:
                         answer = dict(ok=1)
                     elif "same" in m:
                         answer = dict(same=net.same())
-                    elif "judge" in m:
-                        answer = dict(odds=net.judge(m), seconds=time.perf_counter() - begin)
                     else:
                         net.add(m)
                         answer = dict(ok=1)

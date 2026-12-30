@@ -10,6 +10,8 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profi
 from std_msgs.msg import String
 
 SENSOR = qos_profile_sensor_data  # takes data from every kind of publisher, drops old ones
+# Inertial data and track speed: every single reading counts for the own path. They wait here while the program is busy.
+EVERY = QoSProfile(depth=500, reliability=ReliabilityPolicy.BEST_EFFORT)
 NEWEST = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE)  # commands and states
 KEPT = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 

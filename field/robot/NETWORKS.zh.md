@@ -38,7 +38,7 @@
 | Pi3X | `Pi3XNet` | 每次重算最近 12 张图 |
 | MapAnything | `MapAnythingNet` | 每次重算最近 12 张图 |
 
-Pi3X 和 MapAnything 没有“能不能走”这个输出，planner 用固定规则判断：坡太陡、坎太高、东西太高就算走不通。
+Pi3X 和 MapAnything 没有“能不能走”这个输出，planner 用固定规则判断：坡太陡、坎太高、东西太高就算走不通。TreadMap 用自己的这个输出判断，同时这些固定规则有否决权，和论文一样（`networks.yaml` 里的 `cost: both`）。
 
 ## 3. 在哪里设置
 
@@ -64,7 +64,14 @@ def add(self, m): ...             # 收一张新图，m 里是第 2 节的那些
 def __call__(self): ...           # 返回 (depth, sinkage)，depth 是 320 x 512，单位米
 ```
 
-**换完一定要和原版对一遍：** 同一段图像，两个版本的深度差（中位数）不能超过 1%。超过了就不是论文里的网络，结果不能用。
+**换完一定要和原版对一遍：** 同一段图像，两个版本的深度差（中位数）不能超过 1%。超过了就不是论文里的网络，结果不能用。下面这条命令会自动对比一个网络，用的是一段公开数据里的 13 张图：
+
+```bash
+ros2 run treadmap_robot check --networks pi3x      # 或 treadmap、mapanything
+```
+
+- 参考结果是用全精度算的，所以现在已经打开的 16 位计算本身就有 0.3% 到 0.6% 的差别。
+- TreadMap 多一个函数 `judge(m)`。它在单独的线程里跑，和 `add` 同时进行，换成更快的版本时要允许这一点。
 
 ## 5. 在 AGX Orin 上跑
 
@@ -93,7 +100,7 @@ envs/networks/bin/python -c "import torch; print(torch.__version__, torch.cuda.i
 | MapAnything | 0.41 秒 | 2 到 3.5 秒 |
 | Pi3X | 0.49 秒 | 2.5 到 4 秒 |
 
-估计的依据：Orin 的 16 位算力大约是 4090 的八分之一，内存带宽大约是五分之一。装好后先跑 `check --networks`，**以实际时间为准。**
+估计的依据：Orin 的 16 位算力大约是 4090 的八分之一，内存带宽大约是五分之一。装好后先跑 `check --networks`，**以实际时间为准。** 每张图超过 1.5 秒会显示 TOO SLOW（用了第 5.4 节的设置后是 4.8 秒）。MapAnything 第一次启动时需要联网。
 
 ### 5.3 加速，按这个顺序来
 
@@ -112,14 +119,24 @@ envs/networks/bin/python -c "import torch; print(torch.__version__, torch.cuda.i
 
 ### 5.4 Orin 上要改的设置
 
-在 `config/robot.yaml` 里改，**三个网络必须用同一套**，27 次跑完之前不要再动：
+**三个网络必须用同一套**，27 次跑完之前不要再动。打开 `config/robot.yaml`，把文件最后三行前面的 `#` 去掉：
+
+```yaml
+instead:
+  eye: {longest_computing: 8.0, stream_waiting: 1}
+  planner: {speed: 0.25}
+```
+
+再把 `config/sites.yaml` 里的 `seconds` 改成 400，因为车开得慢，每次要更久。
 
 | 设置 | 普通电脑 | Orin |
 |---|---|---|
 | `planner: speed` 车速 | 0.45 | **0.25** |
-| `eye: longest_computing` 算多久算超时 | 2.5 | **8.0** |
+| `eye: longest_computing` 一张图算多久算超时（秒） | 2.5 | **8.0** |
+| `eye: stream_waiting` 最多几张图排队等 TreadMap | 3 | **1** |
+| `seconds` 一次最多跑多久 | 见文件 | **400** |
 
-网络算得慢时，车最多往前开 1.5 米就会停下来等新结果，不会盲开。所以慢的网络会走走停停，这也是要比较的内容，不用特意避免。
+网络算得慢时，车离上一次结果超过 1 米就减速，到 1.5 米停下来等，新结果一到自己继续开。万一没停住，guard 会在 2.5 米处把车停下，不会盲开。所以慢的网络会走走停停，这也是要比较的内容，不用特意避免。
 
 ### 5.5 还是太慢
 

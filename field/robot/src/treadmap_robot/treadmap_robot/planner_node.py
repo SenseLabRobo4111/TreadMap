@@ -58,11 +58,14 @@ class Driver:
         self.bend, self.want, self.chosen_at = 0.0, 0.0, -math.inf
         self.row, self.way, self.shown = None, 0.0, {}
         self.turn, self.nearest, self.at, self.reached = 0.0, math.inf, 1, 0.0
+        self.image, self.delay = -1, 0.0  # newest image behind the choice, and its age when it came into use
 
-    def ways(self, d: dict, now: float) -> None:
-        """New costs of all ways."""
+    def ways(self, d: dict, now: float, clock: float = 0.0) -> None:
+        """New costs of all ways. clock: time of day, for the delay since the image was taken."""
         if self.task is None or d["run"] != self.run or self.state == "arrived":
             return
+        if d["image_number"] != self.image:
+            self.image, self.delay = d["image_number"], clock - d.get("image_time", clock)
         p, r = self.p, self.rules
         place, heading = np.array([d["ahead"], d["left"]]), float(d["heading"])
         self.next_point(place)
@@ -90,9 +93,13 @@ class Driver:
                               line=np.round(c.line[::4], 2), blocked=int((c.price > r.wall).sum()))  # fmt: skip
         if free < p.slow_before:  # the ground ahead looks blocked: slowly, but as in the simulation it goes on
             speed = max(p.slow, p.speed * free / p.slow_before)
+        behind = d["way"] - d["image_way"]  # metres driven since the newest finished image
+        if d["way"] >= p.run_up and behind > p.wait_from:  # a slow network: slower and slower, then it waits for the next ground
+            speed *= max(0.0, (p.wait_way - behind) / (p.wait_way - p.wait_from))
+            if speed < 0.05:
+                speed, self.state = 0.0, "waits for the network"
         self.want = min(speed, max(p.slow, 0.5 * far)) if self.task.last else speed
-        self.way, self.chosen_at, self.image = float(d["way"]), now, d["image_number"]
-        self.net = d["net"]
+        self.way, self.chosen_at = float(d["way"]), now
 
     def command(self, now: float) -> dict:
         """What goes to the guard, 20 times a second. age: seconds since the way was chosen."""
@@ -102,7 +109,8 @@ class Driver:
         turn = self.turn if self.want > 0 else 0.0
         return dict(run=self.run, state=self.state, speed=round(self.want, 4), turn=round(turn, 5),
                     age=round(min(now - self.chosen_at, 1e6), 4), row=self.row, way=self.way, point=self.at,
-                    points=len(self.points) - 1, reached=round(self.reached, 1), **self.shown)  # fmt: skip
+                    points=len(self.points) - 1, reached=round(self.reached, 1), image=self.image,
+                    delay=round(self.delay, 3), **self.shown)  # fmt: skip
 
 
 class PlannerNode(Node):
@@ -115,7 +123,7 @@ class PlannerNode(Node):
         self.create_timer(1 / self.driver.p.rate, self.tell)
 
     def on_ways(self, x: String) -> None:
-        self.driver.ways(m.unpack(x), time.monotonic())
+        self.driver.ways(m.unpack(x), time.monotonic(), time.time())
         self.tell()
 
     def on_order(self, x: String) -> None:

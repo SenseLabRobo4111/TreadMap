@@ -1,7 +1,7 @@
 """Looks at everything that a drive needs, before the drive. Every line says OK or CHECK.
 
     ros2 run treadmap_robot check                  sensors, guard, button, disk
-    ros2 run treadmap_robot check --networks       loads every network once and measures its time
+    ros2 run treadmap_robot check --networks       every network: time per image, memory, and is its depth right?
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import sys
 import time
 from collections import deque
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import rclpy
@@ -55,7 +56,7 @@ class Watch:
     def rate(self, span: float = 3.0) -> tuple[float, float]:
         """Messages per second over the last seconds, and the longest gap."""
         now = time.monotonic()
-        at = np.array([t for t in self.at if now - t < span])
+        at = np.array([t for t in list(self.at) if now - t < span])  # a copy, the other thread goes on writing
         return (len(at) / span, float(np.diff(np.r_[at, now]).max())) if len(at) else (0.0, span)
 
 
@@ -109,7 +110,7 @@ class Checker:
             if not rate:
                 out.append(Line(False, name, f"nothing comes on {topic}"))
                 continue
-            late = float(np.median(w.late)) if w.late else 0.0
+            late = float(np.median(list(w.late))) if w.late else 0.0
             fine = rate >= least and gap < 0.5 and -0.05 < late < 0.5
             clock = "" if -0.05 < late < 0.5 else f", its clock is off by {late:+.1f} s"
             out.append(Line(fine, name, f"{rate:.0f} per second on {topic}, longest gap {gap:.2f} s{clock}"))
@@ -164,47 +165,70 @@ class Checker:
         return out
 
 
+def sequence() -> list[dict]:
+    """13 key images of a public drive (FoMo, CC BY 4.0) with everything that the networks get, 0.5 m apart. The last one
+    also holds the depth maps that the three networks gave for it on the computer of the paper."""
+    import cv2
+
+    with np.load(Path(__file__).with_name("data") / "sequence.npz") as file:
+        z = {k: file[k] for k in file.files}
+    out = []
+    for k in range(len(z["way"])):
+        a, b = z["jpeg_start"][k : k + 2]
+        c, d = z["touched_start"][k : k + 2]
+        image = cv2.cvtColor(cv2.imdecode(z["jpeg"][a:b], cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+        one = dict(image=image, K=z["lens"], camera=z["camera"], time=float(k), way=z["way"][k])
+        one |= {name: z[name][k] for name in ("attitude", "place", "R", "C", "up", "height", "signals", "level")}
+        one |= {name: z[name][c:d] for name in ("touched_back", "touched_where", "touched_depth")}
+        out.append(one)
+    out[-1]["reference"] = {k[10:]: z[k].astype(np.float32) for k in z if k.startswith("reference_")}
+    return out
+
+
 def try_networks(names) -> list[Line]:
-    """Loads every network once and lets it compute some images without content: weights, Python, memory and speed."""
+    """Loads every network once, times it on real images, and compares its depth with the one on the computer of the paper."""
     from .nets.client import NetProcess
 
-    s, out, dice = Settings(), [], np.random.default_rng(0)
-    v = s.vehicle
+    s, out, images = Settings(), [], sequence()
+    v, slow = s.vehicle, 0.6 * s.eye.longest_computing  # 1.5 s, with the block for the Jetson 4.8 s
     size = dict(length=v.front + v.rear + 0.2, width=2 * v.half_width + 0.2, wheelbase=v.contact_length, track=2 * v.half_track,
                 wheel_width=v.track_width, wheel_diameter=3 * v.step, clearance=v.clearance)  # fmt: skip
-    lens, picture = np.array([[484.6, 0, 262.6], [0, 484.6, 146.9], [0, 0, 1.0]]), dice.integers(60, 190, (40, 64, 3), np.uint8)
-    picture = np.repeat(np.repeat(picture, 8, 0), 8, 1)
     for name in names:
+        if out:
+            print(out[-1], flush=True)
+        print(f"      {name} is loading and computing ...", flush=True)
         part = dict(network_settings(config_file("networks.yaml"), name), vehicle=size)
         log = base_folder() / f"try_{name}.log"
         net, begin, seconds = NetProcess(name, part, log), time.monotonic(), []
-        while not net.loaded and not net.problem and net.process.poll() is None and time.monotonic() - begin < 300:
+        while not net.loaded and not net.problem and net.process.poll() is None and time.monotonic() - begin < 600:
             time.sleep(0.2)
         if not net.loaded:
             out.append(Line(False, name, f"{net.problem or 'does not start'}, look at {log}"))
             net.end()
             continue
         try:
-            for k in range(14):
-                place, camera = np.array([0.27 * k, 0, 0]), s.camera
-                more = dict(R=camera[:3, :3], C=place + camera[:3, 3], up=camera[2, :3], height=camera[2, 3], signals=np.zeros(4, np.float32),
-                            level=np.vstack([np.c_[camera[:3, :3], [0, 0, camera[2, 3]]], [0, 0, 0, 1]]), touched_back=np.zeros(0, int),
-                            touched_where=np.zeros((0, 2), np.float32), touched_depth=np.zeros(0, np.float32)) if name == "treadmap" else {}  # fmt: skip
-                a = net.ask(image=np.roll(picture, 3 * k, 1), K=lens, camera=camera, attitude=np.eye(3), place=place, time=float(k), way=0.27 * k, want=1, **more)  # fmt: skip
-                seconds.append(float(a["seconds"]))
-            t = float(np.median(seconds[4:]))
-            out.append(Line(t < 1.5, name, f"{t:.2f} s per image, {float(a.get('memory', 0)):.1f} GB on the card" + ("" if t < 1.5 else ", TOO SLOW for a drive")))  # fmt: skip
+            net.ask(reset=1)
+            for one in images:
+                a = net.ask(**{k: q for k, q in one.items() if k != "reference"}, want=1)
+            off = 100 * float(np.median(np.abs(a["depth"][::2, ::2] / images[-1]["reference"][name] - 1)))
+            for one in images[-10:]:  # the window is full now, and the card is warm
+                seconds.append(float(net.ask(**{k: q for k, q in one.items() if k != "reference"}, want=1)["seconds"]))
+            t = float(np.median(seconds))
+            text = f"{t:.2f} s per image (median), {float(a.get('memory', 0)):.1f} GB, depth differs by {off:.2f} %"
+            text += "" if off < 1 else ", MORE THAN 1 %: not the network of the paper"
+            late = ", TOO SLOW for a drive" + (": take the block `instead` in robot.yaml" if slow < 2 else "")
+            out.append(Line(t < slow and off < 1, name, text + ("" if t < slow else late)))
         except RuntimeError as fault:
             out.append(Line(False, name, f"{str(fault).strip().splitlines()[-1][:100]}, look at {log}"))
         net.end()
+    print(out[-1], flush=True)
     return out
 
 
 def main() -> None:
     if "--networks" in sys.argv:  # once after the installation, with the internet, and whenever something was changed
-        lines = try_networks(["treadmap", "pi3x", "mapanything"])
-        print("\n".join(map(str, lines)))
-        sys.exit(any(not x.fine for x in lines))
+        names = [n for n in ("treadmap", "pi3x", "mapanything") if n in sys.argv] or ["treadmap", "pi3x", "mapanything"]
+        sys.exit(any(not x.fine for x in try_networks(names)))  # `check --networks pi3x` takes only one
     rclpy.init()
     node = Node("check")
     checker = Checker(node, Settings())

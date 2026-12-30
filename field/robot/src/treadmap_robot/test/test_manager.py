@@ -5,6 +5,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -124,6 +125,25 @@ def test_teach_changes_one_route_only(tmp_path):
     rows = make_plan(file)
     assert {r["points"] for r in rows if r["site"] == "site2" and r["route"] == "B"} == {"7.1 0.4 / 14 -3.2"}
     assert {r["points"] for r in rows if r["route"] == "D"} == {"9 0"}
+
+
+def test_real_time_of_a_drive():
+    notes = [(0.1 * k, "plan", dict(state="waits for the network" if 40 <= k < 60 else "drives", image=k // 5, delay=0.2 + 0.01 * (k // 5))) for k in range(100)]
+    notes += [(0.5 * k, "load", dict(gpu=80.0, memory=9000.0, power=None)) for k in range(20)]
+    r = manager.real_time(notes, 0.0, 10.0)
+    assert r["images_per_s"] == pytest.approx(1.9) and r["waited_percent"] == pytest.approx(20) and r["delay_s"] == pytest.approx(0.3)
+    assert r["delay_95_s"] == pytest.approx(0.38, abs=0.01) and r["gpu_percent"] == 80 and "power_w" not in r
+    assert manager.real_time(notes, None, None) == {}
+
+
+def test_the_sequence_for_the_check_of_the_networks():
+    from treadmap_robot.check import sequence
+
+    images = sequence()
+    assert len(images) == 13 and images[0]["image"].shape == (320, 512, 3) and images[-1]["way"] > 5
+    assert set(images[-1]["reference"]) == {"treadmap", "pi3x", "mapanything"}
+    assert all(d.shape == (160, 256) and np.isfinite(d).all() and d.min() > 0 for d in images[-1]["reference"].values())
+    assert len(images[-1]["touched_back"]) == len(images[-1]["touched_depth"]) > 0
 
 
 def test_wilson():

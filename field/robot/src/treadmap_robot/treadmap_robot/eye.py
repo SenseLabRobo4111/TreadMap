@@ -24,7 +24,7 @@ import numpy as np
 from .ground import GroundMap
 from .images import SmallImages
 from .ownpath import OwnPath
-from .planner import Feet, Plan, bunker, candidates, stand_costs
+from .planner import Feet, Plan, bunker, candidates, stand_costs, with_limits
 from .settings import Settings
 
 FRESH = 3.0  # seconds after which the first image is taken anew while the robot still stands
@@ -261,7 +261,7 @@ class Eye:
                     jobs = list(self.keys)[-12:]
                     self.keys.clear()
                 else:
-                    while len(self.keys) > 3:  # the stream takes every key image, unless it is far behind
+                    while len(self.keys) > self.e.stream_waiting:  # the stream takes every key image, unless it is behind
                         self.keys.popleft()
                     jobs = [self.keys.popleft()]
                 reset, self.reset_network = self.reset_network, False
@@ -293,7 +293,7 @@ class Eye:
             return
         self.sinkage = float(answer["sinkage"])
         if key.number == 0:
-            self.ground.maps.clear()  # an older first image, somebody may have walked through it
+            self.ground.maps = []  # an older first image, somebody may have walked through it
         self.ground.see(depth, self.small.lens, self.s.camera, key.attitude, key.place, key.way, self.sinkage)
         self.seconds["map"] = time.perf_counter() - begin
         self.newest = key
@@ -319,8 +319,10 @@ class Eye:
         yaw = math.atan2(attitude[1, 0], attitude[0, 0])
         costs, lines = stand_costs(self.feet, ground, corner, place, yaw, now, ways, sinkage)
         by_ground, kind = costs, "ground"
-        if self.tread and self.n.get("cost") == "head":
+        if self.tread and self.n.get("cost") in ("both", "head"):
             costs, kind = self.by_head(lines, place, yaw), "head"
+            if self.n["cost"] == "both":
+                costs = with_limits(costs, by_ground)
         if turn != self.turn:
             return
         self.seconds["ways"] = time.perf_counter() - begin
@@ -329,7 +331,7 @@ class Eye:
             image_way=round(newest.way, 3), way=round(way, 4), ahead=round(float(course[0]), 4),
             left=round(float(course[1]), 4), heading=round(heading, 5), now=round(now, 5), ways=np.round(ways, 5),
             stays=plan is not None, costs=np.round(costs, 4), ground_costs=np.round(by_ground, 3) if kind == "head" else None,
-            sinkage=round(sinkage, 4), seconds={k: round(v, 3) for k, v in self.seconds.items()},
+            sinkage=round(sinkage, 4), seconds={k: round(v, 3) for k, v in dict(self.seconds).items()},
             seen=round(float(np.isfinite(ground).mean()), 3), place=np.round(place, 4), own_heading=round(yaw, 5),
         ))  # fmt: skip
         if fresh:
@@ -338,11 +340,14 @@ class Eye:
     def by_head(self, lines: np.ndarray, place: np.ndarray, yaw: float) -> np.ndarray:
         """Costs from the traversability output: twice the probability that the robot cannot stand at a place, so that 1
         is the limit as for the four values. Places that no image has seen are free. As in the simulation."""
-        c, s = math.cos(yaw), math.sin(yaw)
-        x = c * lines[0] - s * lines[1] + place[0]
-        y = s * lines[0] + c * lines[1] + place[1]
-        odds = self.net.ask(judge=1, x=x, y=y, turn=yaw + lines[2])["odds"]
-        return np.where(np.isfinite(odds), 2 / (1 + np.exp(-np.clip(np.nan_to_num(odds), -30, 30))), 0.0)
+        c, s, some = math.cos(yaw), math.sin(yaw), lines[:, :, 1::2]  # one place every 0.2 m, as in the paper
+        x = c * some[0] - s * some[1] + place[0]
+        y = s * some[0] + c * some[1] + place[1]
+        odds = self.net.judge(x=x, y=y, turn=yaw + some[2])
+        cost = np.where(np.isfinite(odds), 2 / (1 + np.exp(-np.clip(np.nan_to_num(odds), -30, 30))), 0.0)
+        out = np.repeat(cost, 2, 1)  # a place in between takes the worse one of its neighbours
+        out[:, 2::2] = np.maximum(cost[:, 1:], cost[:, :-1])
+        return out[:, : lines.shape[2]]
 
     def end(self) -> None:
         self.ended = True

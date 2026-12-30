@@ -38,7 +38,7 @@ track speed     ┘   prepares      computes the depth     cost of the ways     
 | Pi3X | `Pi3XNet` | computes the last 12 images again every time |
 | MapAnything | `MapAnythingNet` | computes the last 12 images again every time |
 
-Pi3X and MapAnything have no output for "can the vehicle pass". For them the planner uses fixed rules: too steep, step too high, something too tall.
+Pi3X and MapAnything have no output for "can the vehicle pass". For them the planner uses fixed rules: too steep, step too high, something too tall. With TreadMap, its output judges the ways and the same rules have a veto, as in the paper (`cost: both` in `networks.yaml`).
 
 ## 3. Where it is set
 
@@ -64,7 +64,14 @@ def add(self, m): ...             # one new image, m holds what section 2 lists
 def __call__(self): ...           # returns (depth, sinkage), depth is 320 x 512 in metres
 ```
 
-**Always compare it with the original:** on the same images, the median difference of the depth must stay below 1 %. Otherwise it is not the network of the paper any more, and the result cannot be used.
+**Always compare it with the original:** on the same images, the median difference of the depth must stay below 1 %. Otherwise it is not the network of the paper any more, and the result cannot be used. This does it for one network, on 13 images of a public drive:
+
+```bash
+ros2 run treadmap_robot check --networks pi3x      # or treadmap, or mapanything
+```
+
+- The reference was computed with full precision, so the 16-bit computing that is on already gives 0.3 to 0.6 %.
+- TreadMap has a fourth function, `judge(m)`. It runs in a thread of its own while `add` computes the next image, so a faster version must allow that.
 
 ## 5. On an AGX Orin
 
@@ -93,7 +100,7 @@ envs/networks/bin/python -c "import torch; print(torch.__version__, torch.cuda.i
 | MapAnything | 0.41 s | 2 to 3.5 s |
 | Pi3X | 0.49 s | 2.5 to 4 s |
 
-The estimate comes from the hardware: the Orin has about an eighth of the 16-bit speed and a fifth of the memory bandwidth of a 4090. Run `check --networks` first, **the times that it shows are the ones that count.**
+The estimate comes from the hardware: the Orin has about an eighth of the 16-bit speed and a fifth of the memory bandwidth of a 4090. Run `check --networks` first, **the times that it shows are the ones that count.** It says TOO SLOW above 1.5 s per image, or above 4.8 s with the settings of section 5.4. MapAnything needs the internet at its very first start.
 
 ### 5.3 Making it faster, in this order
 
@@ -112,14 +119,24 @@ The estimate comes from the hardware: the Orin has about an eighth of the 16-bit
 
 ### 5.4 Settings for the Orin
 
-In `config/robot.yaml`, **the same for all three networks**, and no change before the 27 drives are done:
+**The same for all three networks**, and no change before the 27 drives are done. At the end of `config/robot.yaml`, take the `#` away from three lines:
+
+```yaml
+instead:
+  eye: {longest_computing: 8.0, stream_waiting: 1}
+  planner: {speed: 0.25}
+```
+
+In `config/sites.yaml`, set `seconds: 400`, because the drives take longer.
 
 | Setting | Desktop card | Orin |
 |---|---|---|
 | `planner: speed` | 0.45 | **0.25** |
-| `eye: longest_computing` | 2.5 | **8.0** |
+| `eye: longest_computing`, seconds for one image | 2.5 | **8.0** |
+| `eye: stream_waiting`, images that may wait for TreadMap | 3 | **1** |
+| `seconds` for one drive | as in the file | **400** |
 
-When a network is slow, the robot drives at most 1.5 m further and then waits for a new result. It never drives blind. A slow network therefore drives in stops and starts. That is a part of the comparison and needs no remedy.
+When a network is slow, the robot drives slower from 1.0 m after the last finished image, waits at 1.5 m for a new result and goes on by itself. If that fails, the guard stops it at 2.5 m. It never drives blind. A slow network therefore drives in stops and starts. That is a part of the comparison and needs no remedy.
 
 ### 5.5 Still too slow
 

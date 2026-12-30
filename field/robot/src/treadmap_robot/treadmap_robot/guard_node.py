@@ -93,8 +93,8 @@ class GuardNode(Node):
         self.robot = self.create_publisher(kind, t.command, m.NEWEST)
         self.state = self.create_publisher(String, m.GUARD, m.NEWEST)
         listen = self.create_subscription
-        listen(Imu, t.imu, self.on_imu, m.SENSOR)
-        listen(TwistStamped, t.tracks, self.on_tracks, m.SENSOR)
+        listen(Imu, t.imu, self.on_imu, m.EVERY)
+        listen(TwistStamped, t.tracks, self.on_tracks, m.EVERY)
         listen(PointCloud2, t.lidar, self.on_lidar, m.SENSOR)
         listen(String, m.BUTTON, self.on_button, m.NEWEST)
         listen(Bool, m.STOP, self.on_stop, m.NEWEST)
