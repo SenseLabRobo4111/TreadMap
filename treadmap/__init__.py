@@ -15,13 +15,15 @@ Words of the code and their usual names:
     window, link    the newest eight images, and the change of the scale from one window to the next
     key image       keyframe, one after every 0.5 m driven
     own, true       from the wheels and the inertial unit (odometry), and from the lidar (ground truth)
+    head            traversability head: tells which ways a vehicle of a given size can drive
+    way, place      a path in front of the vehicle, and one of the places on it where the vehicle would stand
 
 The drive files have short names such as J, Tc and Rv. docs/DATA.md explains them, and drive.py gives them long names.
 """
 
 from importlib import import_module
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 # Loaded when they are used, so that reading and preparing drives needs neither torch nor Pi3X.
 _PLACES = {
@@ -29,6 +31,8 @@ _PLACES = {
     "Drive": "drive",
     "Ground": "stream",
     "TreadMap": "stream",
+    "VehicleSize": "traversability",
+    "Ways": "traversability",
     "run_drive": "pipeline",
 }
 __all__ = list(_PLACES)

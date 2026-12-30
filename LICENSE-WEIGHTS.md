@@ -11,7 +11,7 @@ The code has another licence, BSD 3-Clause, see [LICENSE](LICENSE).
 
 The weights start from **Pi3X**, a network of the π³ family by Wang et al. ([code](https://github.com/yyfz/Pi3), [weights](https://huggingface.co/yyfz233/Pi3X)). Its weights have the licence CC BY-NC 4.0, so ours have it as well.
 
-What we changed: layers 19 to 36 of the decoder, the blocks that take in the poses there, and the head for the depth were trained further with off-road recordings. `treadmap.safetensors` holds only the difference to the released weights. It is of no use without them, and they are not part of this repository. The file also holds networks of our own: the path ruler, the local correction and the filters of the memory. For the choice of the share it holds one vector of numbers for each of 3,000 training images, from which no image can be seen.
+What we changed: layers 19 to 36 of the decoder, the blocks that take in the poses there, and the head for the depth were trained further with off-road recordings. `treadmap.safetensors` holds only the difference to the released weights. It is of no use without them, and they are not part of this repository. The file also holds networks of our own: the path ruler, the local correction, the filters of the memory and the traversability head. For the choice of the share it holds one vector of numbers for each of 3,000 training images, from which no image can be seen.
 
 ## Data of the training
 

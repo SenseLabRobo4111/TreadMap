@@ -108,6 +108,9 @@ For the paper, the directions were solved before the camera poses got their last
 | `eS`, `eC` | `m`, `float32` | Natural logarithms of the expected relative errors of the ground that is seen and of the ground that carries. |
 | `size` | `m`, `float32` | Natural logarithm of the metres per unit of the trunk. |
 | `share` | `m`, `float32` | Share of the weights that were trained off road, 0.35 on unknown ground to 1 on known ground. |
+| `log_odds` | `m x ways x places`, `float32` | Only with `--vehicle`. Log odds that the vehicle cannot stand at a place on a way in front of it, from the traversability head. By default, the ways are 13 arcs with curvatures from -0.072 to 0.072 per metre. |
+| `footprint_seen` | `m x ways x places`, `float32` | Only with `--vehicle`. Share of the footprint of the vehicle that lies in the newest depth map. |
+| `front` | `places`, `float64` | Only with `--vehicle`. Distance from the camera to the front of the vehicle at every place, metres along the way. |
 
 `scripts/evaluate.py` needs only `keys` and `D`, so every other method can be judged in the same way. Without `lc`, its ground is used as both grounds.
 

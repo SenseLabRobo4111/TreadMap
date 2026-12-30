@@ -214,6 +214,7 @@ class TwoPartTrunk(nn.Module):
         self.register_buffer("image_mean", pi3x.image_mean[0], persistent=False)
         self.register_buffer("image_std", pi3x.image_std[0], persistent=False)
         self.ground_weights: GroundWeights | None = None
+        self.patches: Tensor | None = None  # of the newest image (patches, width), the traversability head reads them
         self.reset()
 
     def reset(self) -> None:
@@ -268,6 +269,7 @@ class TwoPartTrunk(nn.Module):
         """
         with torch.autocast(image.device.type, dtype=torch.bfloat16, enabled=image.is_cuda):
             patches = self.encode(image[None])
+            self.patches = patches[0]
             if self.ground_weights is not None:
                 self.ground_weights.follow(patches[0].float().unflatten(0, self.config.patches))
             self.memory.tokens.append(self.first_part(patches, K, cameras)[0])

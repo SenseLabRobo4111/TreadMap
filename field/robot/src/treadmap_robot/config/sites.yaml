@@ -1,0 +1,40 @@
+# The list of drives: 3 networks x 3 places x 3 routes = 27 drives. In every block each network drives the same route once,
+# in random order. Teach the routes with `ros2 run treadmap_robot teach` BEFORE `ros2 run treadmap_robot drives --plan`
+# makes the list. After that the list does not change any more.
+
+networks: [treadmap, pi3x, mapanything]
+seed: 2027                     # of the random order
+
+# Every place has ONE start mark and one direction. The three routes A, B, C all begin there.
+# points: metres straight ahead of the start and metres to the left (right: negative). The last one is the goal.
+# One goal without points in between is possible as well: A: {ahead: 20.0, left: 1.5}
+sites:
+  site1:
+    name: "firm ground with trees and stones"
+    half_width: 3.0            # metres that the robot may leave the lines between the points, to each side
+    seconds: 180               # longest time of a drive, from the first motion on
+    routes:                    # EXAMPLES, teach writes the real ones
+      A: {points: [[8.0, 1.5], [15.0, 4.0], [24.0, 4.0]]}
+      B: {points: [[8.0, 0.5], [16.0, -1.0], [24.0, 1.0]]}
+      C: {points: [[8.0, -1.5], [14.0, -4.5], [22.0, -5.0]]}
+  site2:
+    name: "soft ground: leaves, soil, sand or snow"
+    half_width: 3.0            # metres that the robot may leave the lines between the points, to each side
+    seconds: 200               # longest time of a drive, from the first motion on
+    routes:                    # EXAMPLES, teach writes the real ones
+      A: {points: [[8.0, 1.5], [15.0, 4.0], [24.0, 4.0]]}
+      B: {points: [[8.0, 0.5], [16.0, -1.0], [24.0, 1.0]]}
+      C: {points: [[8.0, -1.5], [14.0, -4.5], [22.0, -5.0]]}
+  site3:
+    name: "uneven ground: slopes and banks"
+    half_width: 3.0            # metres that the robot may leave the lines between the points, to each side
+    seconds: 200               # longest time of a drive, from the first motion on
+    routes:                    # EXAMPLES, teach writes the real ones
+      A: {points: [[8.0, 1.5], [15.0, 4.0], [24.0, 4.0]]}
+      B: {points: [[8.0, 0.5], [16.0, -1.0], [24.0, 1.0]]}
+      C: {points: [[8.0, -1.5], [14.0, -4.5], [22.0, -5.0]]}
+
+record:
+  # topics that the main recording leaves out, a regular expression. Satellite positions go into a recording of their own
+  leave_out: "(.*)(gps|gnss|rtk|navsat|fix)(.*)"
+  megabytes_per_second: 85     # three raw cameras and the lidar, as in the recordings of 28 December

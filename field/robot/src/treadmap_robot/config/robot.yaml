@@ -1,0 +1,101 @@
+# All values of the field drives in one place. Metres, seconds, degrees.
+# Vehicle axes: x ahead, y to the left, z up. The origin lies on the ground under the middle of the two tracks.
+# Lines with ASK have to be confirmed with the owners of the robot before the first day.
+
+topics:
+  image: /cameras/center/image_raw          # sensor_msgs/Image, rgb8, 640 x 480, 30 per second
+  camera_info: /cameras/center/camera_info
+  imu: /imu/data_raw                        # sensor_msgs/Imu, 200 per second
+  tracks: /chassis/velocity                 # geometry_msgs/TwistStamped, 50 per second
+  lidar: /lidar/points                      # sensor_msgs/PointCloud2, 10 per second. Only the guard and the later truth
+  command: /control/cmd_vel                 # ASK. In the recordings of 28 December it is this topic. The driver of the maker listens to /cmd_vel
+  command_type: TwistStamped                # ASK. TwistStamped in the recordings, Twist for the driver of the maker
+  joystick: /joy                            # from the ROS package joy
+
+vehicle:
+  name: AgileX Bunker Mini
+  # Maker: length 0.69, width 0.57, clearance 0.08, obstacle 0.10 and slope 10 degrees with full load, top speed 1 m/s
+  # (global.agilex.ai/products/bunker-mini, read on 29 December 2026).
+  # Front, rear, contact and track positions: calibration file of this robot (collision envelope and contact patches).
+  front: 0.40                               # from the middle to the foremost part, with the sensors
+  rear: 0.40
+  half_width: 0.286
+  top: 0.70                                 # highest part over the ground
+  half_track: 0.235                         # from the middle to the middle of a track
+  track_width: 0.10
+  contact_length: 0.41                      # part of the track that touches the ground
+  clearance: 0.08
+  step: 0.10
+  tilt: 20.0                                # limit of the planner, the same as in the paper and in the simulation
+  tracks_over_true_way: 0.9283              # speed of the tracks over the true speed, mean of the four recordings
+
+sensors:
+  # pose of the middle camera (x right, y down, z ahead) in the vehicle, board calibration with the corrections of the paper, mean of the four recordings
+  camera_in_vehicle:
+    - [-0.028885, -0.066740, 0.997352, 0.341813]
+    - [-0.999560, 0.008615, -0.028372, 0.011169]
+    - [-0.006699, -0.997733, -0.066959, 0.305655]
+  image_after_imu: 0.0110                   # seconds to add to the time stamp of an image
+  image_size: [640, 480]
+  lens: [606.0313, 605.5112, 327.7530, 249.5290]      # fx fy cx cy, compared with camera_info at the start
+  imu_in_vehicle:                           # the unit sits in the left camera
+    - [0.8501994, -0.0557349, 0.5235022]
+    - [-0.5244353, -0.0025187, 0.8514466]
+    - [-0.0461368, -0.9984424, -0.0313707]
+  lidar_in_vehicle:
+    - [0.0001180, 0.9999290, -0.0119170, 0.0304987]
+    - [-0.9995337, 0.0004818, 0.0305309, 0.0]
+    - [0.0305345, 0.0119078, 0.9994628, 0.5082314]
+
+satellites:                                 # only recorded and checked, nothing on the robot uses them for driving
+  antenna: null                             # ASK. Place of the antenna on the vehicle: [ahead, left, up] in metres. null: not known
+
+guard:
+  rate: 50.0                                # commands per second
+  largest_speed: 0.50                       # m/s, faster commands are a fault
+  largest_turn: 0.60                        # rad/s
+  speed_up: 0.40                            # m/s per second after a stop. Stopping is always at once
+  too_fast: 0.75                            # m/s, if the tracks report more than this
+  button_silent: 0.25                       # the button counts as released when nothing came for so long
+  command_silent: 0.25                      # the planner sends 20 commands per second
+  plan_age: 1.0                             # the choice of the way must not be older
+  network_silent: 0.30                      # sign of life of the network, 20 per second
+  imu_silent: 0.30
+  tracks_silent: 0.30
+  lidar_silent: 0.35
+  fewest_points: 2000                       # a scan with fewer points is a blind lidar
+  tilt: 25.0
+  back: 1.5                                 # one goal: the corridor begins so far behind the start
+  beyond_goal: 3.0                          # and ends so far beyond the goal. Several points: it lies along their lines
+  # something solid ahead: a closed patch of at least 10 x 10 cm in the way of the vehicle
+  solid_distance: 0.60                      # from the foremost part of the vehicle
+  solid_side: 0.05                          # added on both sides of the vehicle
+  solid_low: 0.15                           # heights over the ground that count. The lidar sees only things higher than about 0.23 m there
+  solid_patch: 0.10
+  solid_share: 0.60                         # share of the beams that come back from the patch. Grass and stalks let more beams through
+
+button:
+  gamepad_hold: 5                           # number of the dead-man button in sensor_msgs/Joy (5: right shoulder button of an Xbox gamepad)
+  gamepad_stop: 1                           # number of the emergency button (1: B, the red one)
+
+planner:
+  speed: 0.45                               # m/s as the tracks count, 0.48 m/s over the ground
+  slow: 0.25                                # speed when every way seems blocked, or close to a blocked place
+  slow_before: 1.2                          # metres to the first blocked place from which the vehicle slows down
+  rate: 20.0
+  turn_change: 1.0                          # rad/s per second
+  run_up: 4.0                               # metres straight ahead before the planner decides. All networks need 12 key images
+  next_point: 1.5                           # a route with several points: closer than this, it heads for the next one
+  arrived: 0.5                              # it stops at this distance to the goal by its own path
+  passed: 1.2                               # or closer than this, when the distance begins to grow again
+  counts_as_arrived: 1.5                    # for the persons: distance to the flag by tape measure, as in the simulation
+  corridor_side: 0.35                       # the planner keeps the middle of the vehicle so far inside the corridor
+
+eye:
+  stand: 3.0                                # seconds that the robot has to stand still before every drive
+  image_silent: 0.4                         # seconds without an image after which the robot stops
+  key_distance: 0.25                        # metres between two key images, as in the paper for this vehicle
+  image_distance: 0.05                      # metres between two images that the own path uses, as in the paper
+  ways_rate: 5.0                            # so often per second the ways are judged again from the place of the vehicle
+  longest_computing: 2.5                    # a network that computes longer counts as dead
+  ground_way: 1.5                           # metres that the vehicle may drive after the newest finished image

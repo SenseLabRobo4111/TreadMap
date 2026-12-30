@@ -19,6 +19,7 @@ from .local import LocalCorrection
 from .memory import Readings, SizeMemory, link
 from .network import GroundWeights, TwoPartTrunk
 from .rulers import Lens, PathReading, PathRuler, StandingPlane, View, read_contacts
+from .traversability import Traversability, TraversabilityHead, VehicleSize, Ways, arcs
 
 PI3X = "yyfz233/Pi3X"  # weights of Pi3X on Hugging Face, CC BY-NC 4.0
 PI3X_REVISION = "bb1deea4d7423de5b30691739cb451a3f57dc1d5"  # the version that our weights belong to
@@ -37,6 +38,7 @@ class Ground:
     expected_error: tuple[float, float]  # expected relative error of the size of both depths, 0.02 = 2 %
     share: float  # share of the weights that were trained off road, 0.35 to 1
     readings: Readings  # what the single rulers have said
+    traversability: Traversability | None = None  # of the ways, if a vehicle was given
 
 
 @dataclass
@@ -133,8 +135,10 @@ class TreadMap:
         size_memory: SizeMemory,
         local_correction: LocalCorrection,
         config: Config = Config(),
+        head: TraversabilityHead | None = None,
     ):
         self.config = config
+        self.head = head.eval() if head else None
         self.device = next(trunk.parameters()).device
         self.trunk = trunk.eval()
         self.path_ruler = path_ruler.eval()
@@ -160,13 +164,20 @@ class TreadMap:
         for module, part in zip(modules, ("path_ruler", "size_memory", "local_correction")):
             module.load_state_dict(small[part])
             module.requires_grad_(False).to(device)
-        return cls(trunk, *modules, config)
+        head = None
+        if "traversability" in small:  # files before version 1.1 have no head
+            head = TraversabilityHead()
+            head.load_state_dict(small["traversability"])
+            head.requires_grad_(False).to(device)
+        return cls(trunk, *modules, config, head)
 
     def reset(self) -> None:
         """Forgets everything about the drive so far. Call it before every new drive."""
         self.path = PathMemory(self.config)
         self.trunk.reset()
         self.size_memory.reset()
+        if self.head:
+            self.head.reset()
 
     @torch.no_grad()
     def step(
@@ -179,6 +190,9 @@ class TreadMap:
         height: float,
         touched: tuple[Array, Array, Array],
         signals: Array,
+        level: np.ndarray | None = None,
+        vehicle: VehicleSize | None = None,
+        ways: Ways | None = None,
     ) -> Ground:
         """Takes in the next image of the drive and draws the ground in front of the vehicle.
 
@@ -202,6 +216,10 @@ class TreadMap:
         signals: four numbers about the image as contact.picture_signals returns them. Two of them are used: the
             first one, the turn of the vehicle since the last image (degrees per metre / 20), and the last one,
             the sharpness (log(1 + variance of the Laplacian of the grey image) / 6 - 1).
+        level: from the axes of the camera to level axes (4, 4), see contact.level_axes. Only the traversability
+            head needs it.
+        vehicle: size of a vehicle. If it is given, the head judges its ways. ways: places of its middle in level
+            axes, by default the 13 arcs of the paper.
         """
         c, height = self.config, float(height)
         image = as_image(image, self.device, c)
@@ -224,15 +242,45 @@ class TreadMap:
         share = self.trunk.ground_weights.share if self.trunk.ground_weights else 0.0
         log_depth = picture + size + bend(self.local_correction, drawing, by_path, size, share)
         depth = F.interpolate(log_depth.exp()[None, None], size=c.image_size, mode="bilinear", align_corners=False)
+        seen = depth[0, 0].clamp(0, c.max_depth)
         return Ground(
-            depth_seen=depth[0, 0].clamp(0, c.max_depth),
+            depth_seen=seen,
             depth_carries=(depth[0, 0] * math.exp(carries - size)).clamp(0, c.max_depth),
             size=size,
             gap=carries - size,
             expected_error=(math.exp(error), math.exp(carries_error)),
             share=share,
             readings=readings,
+            traversability=self.judge(image, seen, K, R, C, level, vehicle, ways),
         )
+
+    def judge(
+        self,
+        image: Tensor,
+        depth: Tensor,
+        K: Tensor,
+        R: Tensor,
+        C: Array,
+        level: np.ndarray | None,
+        vehicle: VehicleSize | None,
+        ways: Ways | None,
+    ) -> Traversability | None:
+        """Shows the newest image to the traversability head and lets it judge the ways. Arguments: see step."""
+        if self.head is None:
+            if vehicle is not None:
+                raise ValueError("These weights have no traversability head. It is part of version 1.1")
+            return None
+        camera = np.eye(4)
+        camera[:3, :3], camera[:3, 3] = R.cpu().numpy(), np.asarray(C, float)
+        image = (image * 255).round().byte()
+        self.head.keep(image, depth, camera)
+        if vehicle is None:
+            return None
+        if level is None:
+            raise ValueError("The traversability head needs the level axes, see contact.level_axes")
+        patches = self.trunk.patches.unflatten(0, self.config.patches)
+        height = float(np.linalg.norm(level[:3, 3]))
+        return self.head(image, patches, K, level, height, vehicle, ways or arcs(vehicle))
 
 
 def load_parts(path: Path) -> tuple[dict[str, Tensor], Tensor, dict[str, dict[str, Tensor]]]:

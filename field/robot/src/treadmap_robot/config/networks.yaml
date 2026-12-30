@@ -1,0 +1,36 @@
+# Where the three networks live on this computer, and with which Python they run. Nothing has to be changed if the steps
+# of the section INSTALL in the guide were followed.
+#
+# ${ROBOT}: the folder that holds `src`, `third_party` and `envs`. ${MODELS}: the folder of models/get_models.sh.
+# Both are set by env.sh.
+# python: interpreter with torch, one environment serves all three. code: folders put in front of its search path
+# memory: most memory of the card in GB
+# All settings are those of the paper: released weights, key images at least 0.25 m apart on this robot, the lens,
+# windows of the last 12 key images for Pi3X and MapAnything, the own path of tracks and inertial unit.
+
+treadmap:                          # TreadMap 1.1 with the traversability output
+  python: ${ROBOT}/envs/networks/bin/python
+  code: ["${ROBOT}/../..", "${ROBOT}/third_party/Pi3"]
+  weights: ${MODELS}/treadmap/treadmap.safetensors
+  pi3x: ${MODELS}/pi3x
+  memory: 9.5
+  cost: head                       # head: the traversability output judges the ways. ground: the rule of the others
+  smallest_clearance: 0.11         # the output has learned vehicles with 0.11 to 0.28 m under the body. This robot has 0.08 m
+
+pi3x:
+  python: ${ROBOT}/envs/networks/bin/python
+  code: ["${ROBOT}/third_party/Pi3"]
+  weights: ${MODELS}/pi3x
+  memory: 9.5
+
+mapanything:
+  python: ${ROBOT}/envs/networks/bin/python
+  code: []
+  weights: ${MODELS}/mapanything
+  memory: 9.5
+
+# A stand-in for tests with the simulated robot, without a card. It runs with the Python of the system.
+truth:                             # true ground of the simulated robot
+  python: /usr/bin/python3
+  code: ["${ROBOT}/src/treadmap_robot"]
+  seconds: 0.15

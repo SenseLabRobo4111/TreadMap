@@ -2,7 +2,7 @@
 
 **Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction**
 
-[Project page](https://senselabrobo4111.github.io/TreadMap/) | [Video](https://senselabrobo4111.github.io/TreadMap/#video) | [Drive files](docs/DATA.md) | [Field recording guide](docs/field_recording/README.md) | [Training](train/README.md)
+[Project page](https://senselabrobo4111.github.io/TreadMap/) | [Video](https://senselabrobo4111.github.io/TreadMap/#video) | [Drive files](docs/DATA.md) | [Field recording guide](docs/field_recording/README.md) | [Drive a robot with it](field/README.md) | [Training](train/README.md)
 
 TreadMap reconstructs the ground in front of a vehicle in metres, image by image, from one camera, the wheels and an IMU. It checks the scale of every depth map against the driven path, against the points that the wheels have touched since, and against the plane on which they stand, and a scale memory notices when the wheels slip. For every image it returns two depth maps, one of the visible ground and one of the supporting ground on which the wheels stand, and predicts the scale error of each.
 
@@ -76,7 +76,7 @@ Three files are in the [release v1.0](https://github.com/SenseLabRobo4111/TreadM
 
 | File | Size | Content |
 |---|---|---|
-| `treadmap.safetensors` | 669 MB | the weights of TreadMap |
+| `treadmap.safetensors` | 669 MB | the weights of TreadMap. The [release v1.1](https://github.com/SenseLabRobo4111/TreadMap/releases/tag/v1.1) has them once more together with the [traversability head](#where-a-vehicle-can-drive) |
 | `example.npz` | 54 MB | a drive of 64 m on a gravel road, cut out of a recording of FoMo |
 | `directions.zip` | 0.6 MB | the directions of travel that the paper used for its test drives, see [Evaluation](#evaluation) |
 
@@ -122,6 +122,20 @@ python scripts/run.py drives/ --weights treadmap.safetensors --output results/
 ```
 
 The first script also finds the pose of the camera on the vehicle, and for this it needs a lidar in one of the recordings. Without any lidar, measure this pose and write the drive file as shown in [docs/DATA.md](docs/DATA.md#make-a-file-from-an-own-recording).
+
+## Where a vehicle can drive
+
+Since version 1.1, a small head of the network also says where a vehicle of a given size can drive. It looks at the ground, at the image and at what the backbone has computed anyway, and gives for every place on a way in front of the vehicle the log odds that the vehicle cannot stand there. It needs the weights of the [release v1.1](https://github.com/SenseLabRobo4111/TreadMap/releases/tag/v1.1), which are the same as those of v1.0 for everything else:
+
+```bash
+python scripts/run.py drives/example.npz --weights treadmap.safetensors --output results/ --vehicle warthog
+```
+
+`--vehicle` takes `warthog`, `scout`, `scout_mini` or seven numbers for another vehicle, see `python scripts/run.py --help`. [docs/DATA.md](docs/DATA.md) explains the result.
+
+## On a robot
+
+The folder [field](field/README.md) holds a program for ROS 2 with which a small tracked robot drives to a goal by itself. One planner compares the ways, and TreadMap, Pi3X or MapAnything gives it the ground. A guard stops the robot when a person lets go of a button, when something stands close ahead or when a program fails. The folder also says how to install it on an AGX Orin and how to run a comparison in the field. The program runs on a simulated robot, but has not been on a real one yet.
 
 ## Evaluation
 

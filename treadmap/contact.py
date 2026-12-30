@@ -1,4 +1,5 @@
-"""What the vehicle feels: places that a wheel has touched, the plane it stands on, and how steadily it drives.
+"""What the vehicle feels: places that a wheel has touched, the plane it stands on, what is level, and how steadily it
+drives.
 
 All functions take a drive that motion.prepare() has made ready.
 """
@@ -84,6 +85,21 @@ def standing_plane(drive: Drive, i: int) -> tuple[np.ndarray, float]:
     normal = np.array([-np.sin(climb), 0, np.cos(climb)])  # in vehicle axes
     above_contact = drive.camera_in_vehicle[:3, 3] + np.array([0, 0, drive.origin_height])
     return drive.camera_in_vehicle[:3, :3].T @ normal, float(normal @ above_contact)
+
+
+def level_axes(drive: Drive, i: int) -> np.ndarray:
+    """From the axes of the camera in image i to level axes (4 x 4), for the traversability head.
+
+    Level axes: x ahead, y to the left, z up against gravity. The origin lies on the ground below the camera.
+    """
+    up = drive.attitude[i, 2] / np.linalg.norm(drive.attitude[i, 2])
+    ahead = np.array([1.0, 0, 0]) - up[0] * up
+    ahead /= np.linalg.norm(ahead)
+    level, camera = np.eye(4), np.eye(4)
+    level[:3, :3] = np.stack([ahead, np.cross(up, ahead), up])
+    level[:3, 3] = -level[:3, :3] @ np.array([drive.camera_in_vehicle[0, 3], 0, -drive.origin_height])
+    camera[:3] = drive.camera_in_vehicle[:3]
+    return level @ camera
 
 
 def picture_signals(drive: Drive, keys: np.ndarray, t: int, image: np.ndarray) -> np.ndarray:

@@ -27,3 +27,11 @@ dist/
 /results/
 /research/
 /golden/
+/field/robot/envs/
+/field/robot/third_party/
+/field/robot/build/
+/field/robot/install/
+/field/robot/log/
+/field/models/*/
+*.so
+!/field/robot/src/treadmap_robot/test/*.npz
