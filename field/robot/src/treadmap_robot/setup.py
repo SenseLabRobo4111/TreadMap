@@ -25,6 +25,7 @@ setup(
         "console_scripts": [
             "guard = treadmap_robot.guard_node:main",
             "button = treadmap_robot.button_node:main",
+            "load = treadmap_robot.load_node:main",
             "planner = treadmap_robot.planner_node:main",
             "eye = treadmap_robot.eye_node:main",
             "drives = treadmap_robot.manager:main",

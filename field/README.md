@@ -49,6 +49,20 @@ The navigation program records all topics of every drive by itself. **You only m
 | lidar | `/lidar/points` | 8 | truth only, no network sees it |
 | GPS and RTK | the `.../fix` topics of the receiver | 5, better 10 | truth only, no network sees it |
 
+**Real time is one of the things to compare, so it is recorded as well.** The program publishes these three topics by itself, only make sure that they are in the rosbag:
+
+| Data | Topic | What it shows |
+|---|---|---|
+| result of every image | `/eye/ways` | time of the image and seconds of the network, so **the delay from the image to the decision** and the images per second |
+| load of the computer | `/computer/load`, twice a second | load, memory, power and temperature of the card |
+| computer | `/computer/info`, once | kind of computer, power mode, system |
+
+- **The same computer, power mode and speed for all three networks.** No change before the 27 drives are done.
+- No RViz, screen recorder or anything else on the card during the drives.
+- Start a drive only when the network is loaded. The time for loading does not count.
+
+Everything else:
+
 - **One folder per drive.** Do not rename or cut it.
 - **Nobody touches the robot until the screen says READY** (at least 10 s). At the end it stands still for 5 s.
 - **GPS and RTK go into a folder of their own, `gnss`**, apart from images and lidar points. The program also writes `track_local.csv`, which holds only metres from the start and no latitude or longitude.
