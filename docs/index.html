@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TreadMap: Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction</title>
-<meta name="description" content="A streaming reconstruction network that fuses a camera with the wheels and an IMU and returns the ground ahead in metres.">
+<title>TreadMap: Contact-aided streaming 3D reconstruction for off-road navigation</title>
+<meta name="description" content="A streaming reconstruction network that fuses a camera with the wheels and an IMU, returns the ground ahead in metres and tells a planner which ways are blocked.">
 <meta name="color-scheme" content="light">
 <meta property="og:title" content="TreadMap">
-<meta property="og:description" content="Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction">
+<meta property="og:description" content="Contact-aided streaming 3D reconstruction for off-road navigation">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://senselabrobo4111.github.io/TreadMap/assets/preview.jpg">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
 <body>
 
 <header>
-  <h1>TreadMap<span class="colon">: </span><span class="subtitle">Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction</span></h1>
+  <h1>TreadMap<span class="colon">: </span><span class="subtitle">Contact-aided streaming 3D reconstruction for off-road navigation</span></h1>
   <p class="authors">
     <span>Rong Zhao<sup>1,2,3,†</sup></span>
     <span>Haohua Que<sup>4,3,5,†</sup></span>
@@ -52,7 +52,7 @@
     <span>Paper (coming soon)</span>
     <a href="#video">Video</a>
     <a href="https://github.com/SenseLabRobo4111/TreadMap">Code</a>
-    <a href="https://github.com/SenseLabRobo4111/TreadMap/releases/tag/v1.0">Weights</a>
+    <a href="https://github.com/SenseLabRobo4111/TreadMap/releases/tag/v1.1">Weights</a>
     <a href="https://github.com/SenseLabRobo4111/TreadMap/blob/main/docs/DATA.md">Data</a>
   </p>
 </header>
@@ -66,7 +66,7 @@
   <figcaption>60 m through fresh snow from a FoMo recording, 7 times faster than the drive. The snow is our reconstruction, the trees and the sky are the camera images. <button type="button" id="pause" hidden>Pause all clips</button></figcaption>
 </figure>
 
-<p class="summary">Off the road, no map shows today's snow and ruts. A vehicle has to reconstruct the ground ahead by itself, while it drives and in metres. TreadMap does this with one camera, the wheels and an IMU. It checks the scale of every new depth map against the path already driven and the ground already touched.</p>
+<p class="summary">Off the road, no map shows today's snow and ruts. A vehicle has to reconstruct the ground ahead by itself, while it drives and in metres. TreadMap does this with one camera, the wheels and an IMU. It checks the scale of every new depth map against the path already driven and the ground already touched. A planner then drives on this ground, and TreadMap tells it how likely every way is blocked.</p>
 
 <section id="video">
   <h2>Video</h2>
@@ -75,6 +75,49 @@
     <figcaption>The paper in 3 minutes and 24 seconds, spoken by a synthetic copy of the voice of Haohua Que</figcaption>
   </figure>
   <p class="small">Music: <a href="https://incompetech.com/">Dream Culture</a> by Kevin MacLeod, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, tempo fitted by us</p>
+</section>
+
+<section id="drive">
+  <h2>Driving to a goal</h2>
+  <figure>
+    <video controls muted loop playsinline preload="none" poster="assets/clips/race_fresh_poster.webp" width="1280" height="720" aria-label="A tracked vehicle drives through snow between stones and trees. Three half transparent vehicles leave its place and end at stones and at a tree. The first one reaches a flag."><source src="assets/clips/race_fresh.mp4" type="video/mp4"></video>
+    <figcaption>One start and four networks in simulated fresh snow. With the three baselines, the drive ends at a tree or a stone. With TreadMap, the vehicle reaches the goal.</figcaption>
+  </figure>
+  <div class="grid three">
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/race_slope_poster.webp" width="960" height="540" aria-label="Four vehicles start together on a slope of deep snow. Three end at trees, one reaches the flag."><source src="assets/clips/race_slope.mp4" type="video/mp4"></video>
+      <figcaption>Slope of deep snow</figcaption>
+    </figure>
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/race_forest_poster.webp" width="960" height="540" aria-label="Four vehicles start together at the edge of a forest. Three end at trees, one reaches the flag."><source src="assets/clips/race_forest.mp4" type="video/mp4"></video>
+      <figcaption>Edge of a forest</figcaption>
+    </figure>
+    <figure>
+      <video controls muted loop playsinline preload="none" poster="assets/clips/race_sand_poster.webp" width="960" height="540" aria-label="Four vehicles start together on sand. Three end at wooden posts, one reaches the flag."><source src="assets/clips/race_sand.mp4" type="video/mp4"></video>
+      <figcaption>Sand with wooden posts</figcaption>
+    </figure>
+  </div>
+  <p class="small">Four separate drives drawn in one scene, <b class="seen">TreadMap</b>, <b class="pi3x">Pi3X</b>, <b class="mapanything">MapAnything</b> and <b class="pi4">π<sup>4</sup></b>. The courses are chosen to show where the networks differ.</p>
+  <figure>
+    <video controls muted loop playsinline preload="none" poster="assets/clips/planner_poster.webp" width="1280" height="720" aria-label="A camera follows a yellow tracked vehicle through snow, up a slope, along the edge of a forest and over sand. A small picture shows what the vehicle sees, with coloured ways on the ground and an arrow."><source src="assets/clips/planner.mp4" type="video/mp4"></video>
+    <figcaption>What the planner decides on. The camera view shows the ways ahead, <b class="free">free</b> or <b class="blocked">blocked</b>, and the arrow is the chosen way.</figcaption>
+  </figure>
+  <div class="scroll">
+  <table class="drives">
+    <thead><tr><th scope="col">Drives that reach the goal</th><th scope="col">All</th><th scope="col">Old snow</th><th scope="col">Fresh snow</th><th scope="col">Packed slope</th><th scope="col">Deep slope</th><th scope="col">Forest edge</th><th scope="col">Sand</th></tr>
+    <tr class="count"><th scope="row">out of</th><td>200</td><td>40</td><td>40</td><td>40</td><td>40</td><td>20</td><td>20</td></tr></thead>
+    <tbody>
+      <tr><th scope="row">No look-ahead</th><td>33</td><td>6</td><td>4</td><td>9</td><td>2</td><td>6</td><td>6</td></tr>
+      <tr><th scope="row">π<sup>4</sup></th><td>91</td><td>22</td><td>11</td><td>18</td><td>8</td><td>16</td><td>16</td></tr>
+      <tr><th scope="row">MapAnything</th><td>98</td><td>22</td><td>10</td><td>26</td><td>11</td><td>14</td><td>15</td></tr>
+      <tr><th scope="row">Pi3X</th><td>99</td><td>22</td><td>10</td><td>27</td><td>11</td><td>13</td><td>16</td></tr>
+      <tr class="line"><th scope="row">TreadMap without the head</th><td>116</td><td>29</td><td>17</td><td>27</td><td>13</td><td>16</td><td>14</td></tr>
+      <tr class="ours"><th scope="row">TreadMap</th><td>133</td><td>31</td><td>18</td><td>31</td><td>18</td><td>19</td><td>16</td></tr>
+      <tr class="line"><th scope="row">True ground</th><td>159</td><td>34</td><td>28</td><td>34</td><td>29</td><td>17</td><td>17</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="small">200 drives of 30 m on new courses in a simulator with soft snow, not on a real vehicle. All networks start from the same place, and their computing time counts. The baselines and TreadMap without the head share one planner with fixed limits, and the planner of TreadMap weighs the risk. The lead over the best baseline is 17 points (95% interval 8 to 26). True ground is the planner of the baselines with the true heights. The <a href="https://github.com/SenseLabRobo4111/TreadMap/tree/main/field">ROS 2 program for a real robot</a> uses the same planner.</p>
 </section>
 
 <section>
@@ -112,11 +155,11 @@
   <h2>On our own vehicle</h2>
   <figure>
     <video controls muted loop playsinline preload="none" poster="assets/clips/own_poster.webp" width="1280" height="560" aria-label="A small tracked vehicle, drawn half transparent, drives over leaves and dry grass. Then the viewpoint rises until the whole drive is visible, with after-images of the vehicle and the poses of the camera along it."><source src="assets/clips/own.mp4" type="video/mp4"></video>
-    <figcaption>A complete drive of 85 m through leaves and dry grass. The vehicle is drawn from a 3D model at its true place, and the ground is our reconstruction.</figcaption>
+    <figcaption>A complete drive of 85&nbsp;m through leaves and dry grass. The vehicle is drawn from a 3D model at its true place, and the ground is our reconstruction.</figcaption>
   </figure>
   <figure>
     <img src="assets/figures/own_route.webp" alt="A winding band of ground with leaves, seen from above, with the poses of the camera and after-images of the vehicle along it." loading="lazy" width="1600" height="1000">
-    <figcaption>Another complete drive of 96 m with the poses of the camera</figcaption>
+    <figcaption>Another complete drive of 96&nbsp;m with the poses of the camera</figcaption>
   </figure>
   <p class="small">Four drives, 274 m, recorded on 28 December 2026 and processed image by image. The network was not trained on this vehicle or this place. In the long views the vehicles are drawn larger than they are.</p>
 </section>
@@ -146,6 +189,7 @@
     <li><img src="assets/figures/see.webp" alt="Camera image in fresh snow with the vehicle drawn at its later place and orange dots on the places that it touches." loading="lazy" width="960" height="580"><b>See.</b> The network predicts a depth map for every new image.</li>
     <li><img src="assets/figures/check.webp" alt="Side view of the vehicle: an earlier view of a point that it touches now, and the contact plane below the visible ground." loading="lazy" width="960" height="580"><b>Check.</b> The driven path, the contact points and the contact plane measure its scale.</li>
     <li><img src="assets/figures/remember.webp" alt="Scale error over 40 m of a drive. The path and the plane are off by up to 50 percent and more, and the scale memory stays near zero." loading="lazy" width="960" height="580"><b>Remember.</b> A scale memory holds the scale when the wheels slip.</li>
+    <li><img src="assets/figures/decide.webp" alt="Photograph of a winter forest with thirteen ways on the ground. Those that lead to a tree are red at their ends, and an arrow shows the chosen way between two trees." loading="lazy" width="960" height="580"><b>Decide.</b> A traversability head gives every way its risk. The planner weighs it against the detour. On 38 recorded drives, its way is blocked in 3.5% of the images, against 5.3% or more with the baselines.</li>
   </ol>
   <p class="small"><a href="assets/figures/overview.webp">Full figure</a></p>
 </section>
@@ -171,8 +215,8 @@
   <h2>Citation</h2>
   <div class="bib">
     <pre id="bib"><code>@misc{zhao2026treadmap,
-  title  = {TreadMap: Self-correcting fusion of vision and
-            wheel contact for off-road streaming 3D reconstruction},
+  title  = {TreadMap: Contact-aided streaming 3D reconstruction
+            for off-road navigation},
   author = {Zhao, Rong and Que, Haohua and Ma, Yukai and
             Liu, Mingkai and Gao, Haojia and You, Aolin and
             Zhang, Qian and Qiao, Fei},
@@ -193,7 +237,7 @@
     <a href="https://unmannedlab.github.io/the-great-outdoors-dataset/">GO</a> (<a href="https://doi.org/10.1109/IV66570.2026.11623979">Jiang et al.</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a>),
     <a href="https://github.com/robot-pesg/BotanicGarden">BotanicGarden</a> (<a href="https://doi.org/10.1109/LRA.2024.3359548">Liu et al.</a>, for academic purposes) and
     <a href="https://tailrobot.github.io/">TAIL</a> (<a href="https://doi.org/10.1109/LRA.2024.3407411">Yao et al.</a>, <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>, commercial use on request) and keep these licences.
-    We cut and coloured the photographs and turned them into 3D views. The <a href="https://github.com/SenseLabRobo4111/TreadMap/blob/main/docs/assets/README.md">list of files</a> names the origin of every clip. We thank the people who made and shared these data sets.</p>
+    We cut and coloured the photographs and turned them into 3D views. The simulated scenes use models, textures and skies of <a href="https://polyhaven.com/">Poly Haven</a> and <a href="https://ambientcg.com/">ambientCG</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>) and the vehicle model of <a href="https://github.com/clearpathrobotics/clearpath_common">Clearpath Robotics</a> (BSD). The <a href="https://github.com/SenseLabRobo4111/TreadMap/blob/main/docs/assets/README.md">list of files</a> names the origin of every clip. We thank the people who made and shared these data sets.</p>
   <p>The logos belong to the universities, the lab and the company. They name the homes of the authors and are not under the licences of this page.</p>
   <p>Code: BSD 3-Clause. Weights and results: CC BY-NC 4.0, because the weights start from Pi3X, whose weights have this licence.</p>
   <p class="full"><sup>1</sup>Shanxi Key Laboratory of Machine Vision &amp; Virtual Reality, North University of China, Taiyuan 030051, China. <sup>2</sup>School of Computer Science and Technology, North University of China, Taiyuan 030051, China. <sup>3</sup>Sense Lab, Department of Electronic Engineering, Tsinghua University, Beijing, China. <sup>4</sup>School of Environmental, Civil, Agricultural and Mechanical Engineering, College of Engineering, University of Georgia, Athens, GA 30602, USA. <sup>5</sup>Infinity Robotics, Beijing, China. <sup>6</sup>School of Software and Microelectronics, Peking University, Beijing, China. <sup>7</sup>Tsinghua Shenzhen International Graduate School, Tsinghua University, Shenzhen, China. <sup>8</sup>Beijing Institute of Technology, Zhuhai, China. <sup>†</sup>These authors contributed equally to this work. <sup>*</sup>Corresponding author.</p>

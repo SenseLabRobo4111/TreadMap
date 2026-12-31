@@ -15,7 +15,7 @@
 | 选路代码（planner） | [robot/src/treadmap_robot/treadmap_robot/planner.py](robot/src/treadmap_robot/treadmap_robot/planner.py) |
 | 全部程序 | [robot/](robot) |
 
-> **现在的状态（12 月 30 日）：** 75 项自动测试通过，在模拟的小车上能跑通。**还没有在真车上试过，也没有在 Orin 上跑过。** 第一次上车，先把车架起来让履带悬空，照指南做完十项检查，急停不灵就不要开。
+> **现在的状态（12 月 31 日）：** 89 项自动测试通过，在模拟的小车上能跑通，TreadMap 在 RTX 4090 和 RTX PRO 6000 上都通过了检查。**还没有在真车上试过，也没有在 Orin 上跑过。** 第一次上车，先把车架起来让履带悬空，照指南做完十项检查，急停不灵就不要开。
 
 ## 1. 选场地，定路线
 

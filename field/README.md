@@ -15,7 +15,7 @@ One tracked robot (AgileX Bunker Mini, ROS 2 Humble) compares three networks: **
 | the planner | [robot/src/treadmap_robot/treadmap_robot/planner.py](robot/src/treadmap_robot/treadmap_robot/planner.py) |
 | the whole program | [robot/](robot) |
 
-> **State (30 December):** 75 automatic tests pass, and the chain runs on a simulated robot. **It has not been on a real robot yet, nor on an Orin.** The first time, put the robot on blocks so that the tracks hang free, do the ten checks of the guide, and do not drive if the emergency stop fails.
+> **State (31 December):** 89 automatic tests pass, the chain runs on a simulated robot, and TreadMap has passed the check on an RTX 4090 and an RTX PRO 6000. **It has not been on a real robot yet, nor on an Orin.** The first time, put the robot on blocks so that the tracks hang free, do the ten checks of the guide, and do not drive if the emergency stop fails.
 
 ## 1. Places and routes
 

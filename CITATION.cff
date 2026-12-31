@@ -34,7 +34,7 @@ authors:
     affiliation: "Sense Lab, Department of Electronic Engineering, Tsinghua University, Beijing, China"
 preferred-citation:
   type: generic
-  title: "TreadMap: Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction"
+  title: "TreadMap: Contact-aided streaming 3D reconstruction for off-road navigation"
   authors:
     - family-names: "Zhao"
       given-names: "Rong"

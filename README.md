@@ -1,10 +1,10 @@
 # TreadMap
 
-**Self-correcting fusion of vision and wheel contact for off-road streaming 3D reconstruction**
+**Contact-aided streaming 3D reconstruction for off-road navigation**
 
 [Project page](https://senselabrobo4111.github.io/TreadMap/) | [Video](https://senselabrobo4111.github.io/TreadMap/#video) | [Drive files](docs/DATA.md) | [Field recording guide](docs/field_recording/README.md) | [Drive a robot with it](field/README.md) | [Training](train/README.md)
 
-TreadMap reconstructs the ground in front of a vehicle in metres, image by image, from one camera, the wheels and an IMU. It checks the scale of every depth map against the driven path, against the points that the wheels have touched since, and against the plane on which they stand, and a scale memory notices when the wheels slip. For every image it returns two depth maps, one of the visible ground and one of the supporting ground on which the wheels stand, and predicts the scale error of each.
+TreadMap reconstructs the ground in front of a vehicle in metres, image by image, from one camera, the wheels and an IMU. It checks the scale of every depth map against the driven path, against the points that the wheels have touched since, and against the plane on which they stand, and a scale memory notices when the wheels slip. For every image it returns two depth maps, one of the visible ground and one of the supporting ground on which the wheels stand, and predicts the scale error of each. A traversability head tells a planner how likely every way ahead is blocked for a vehicle of a given size.
 
 ![The viewpoint follows the camera through fresh snow between trees, and the driven path, the wheel contacts and the earlier camera poses stay behind it](docs/assets/clips/hero.webp)
 
@@ -39,6 +39,27 @@ Mean height error of the ground 2 to 12 m ahead, over five public data sets (FoM
 The parameters are the weights in the released files, for TreadMap those that run for one image. 1.22 billion are stored, because some layers have two states. The 1.36 billion of Pi3X include 0.30 billion of a depth encoder that is not used here.
 
 TreadMap is the mean of three trainings. The file [docs/assets/results.json](docs/assets/results.json) holds the single data sets and the tests with faulty wheels, gyroscopes and images. All methods ran on recordings, image by image in their order, and not on a vehicle.
+
+## Driving to a goal in a simulator
+
+Drives that reach a goal 30 m away, on 200 new courses with stones and trees or posts. A bank crosses the direct way, or the vehicle climbs a slope. The snow is soft, the tracks sink in and slip. All networks start from the same place with the same images, and their computing time counts. The baselines share one planner with fixed limits. The planner of TreadMap weighs the risk of a way against the detour.
+
+| Method | Old snow | Fresh snow | Packed slope | Deep slope | Forest edge | Sand | All |
+|---|---|---|---|---|---|---|---|
+| Number of drives | 40 | 40 | 40 | 40 | 20 | 20 | 200 |
+| No look-ahead | 6 | 4 | 9 | 2 | 6 | 6 | 33 |
+| π⁴ | 22 | 11 | 18 | 8 | 16 | 16 | 91 |
+| MapAnything | 22 | 10 | 26 | 11 | 14 | 15 | 98 |
+| Pi3X | 22 | 10 | 27 | 11 | 13 | 16 | 99 |
+| TreadMap without the head, planner of the baselines | 29 | 17 | 27 | 13 | 16 | 14 | 116 |
+| **TreadMap** | **31** | **18** | **31** | **18** | **19** | **16** | **133** |
+| True ground, planner of the baselines | 34 | 28 | 34 | 29 | 17 | 17 | 159 |
+
+The lead over the best baseline is 17 points, with a 95 % interval of 8 to 26 from draws of whole courses. This is a simulation. The vehicle has not driven with TreadMap outdoors yet.
+
+![Four networks start from the same place in simulated fresh snow. Three drives end at a tree or a stone, and the one with TreadMap reaches the flag](docs/assets/clips/race_fresh.webp)
+
+*Four separate drives in one scene, TreadMap in blue, Pi3X in green, MapAnything in orange and π⁴ in violet. The course is chosen to show where the networks differ.*
 
 ## Our own vehicle
 
@@ -135,7 +156,7 @@ python scripts/run.py drives/example.npz --weights treadmap.safetensors --output
 
 ## On a robot
 
-The folder [field](field/README.md) holds a program for ROS 2 with which a small tracked robot drives to a goal by itself. One planner compares the ways, and TreadMap, Pi3X or MapAnything gives it the ground. A guard stops the robot when a person lets go of a button, when something stands close ahead or when a program fails. The folder also says how to install it on an AGX Orin and how to run a comparison in the field. The program runs on a simulated robot, but has not been on a real one yet.
+The folder [field](field/README.md) holds a program for ROS 2 with which a small tracked robot drives to a goal by itself. One planner compares the ways, and TreadMap, Pi3X or MapAnything gives it the ground. With TreadMap, it weighs the risk of a way against the detour, as in the simulator. A guard stops the robot when a person lets go of a button, when something stands close ahead or when a program fails. The folder also says how to install it on an AGX Orin and how to run a comparison in the field. The program runs on a simulated robot, but has not been on a real one yet.
 
 ## Evaluation
 
