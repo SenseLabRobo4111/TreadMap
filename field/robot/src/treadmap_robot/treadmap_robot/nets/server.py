@@ -145,6 +145,8 @@ class TreadMapNet:
         touched = m["touched_back"], m["touched_where"], m["touched_depth"]
         out = self.net.step(m["image"], m["K"], m["R"], m["C"], m["up"], float(m["height"]), touched, m["signals"], level=m["level"])  # fmt: skip
         self.sinkage = float((1 - math.exp(-out.gap)) * float(m["height"]))
+        safe = float(self.s.get("deeper", 0.0)) * float(out.expected_error[1])  # as in the simulation, on the safe side
+        self.reckoned = float((1 - math.exp(-(out.gap + safe))) * float(m["height"]))
         self.depth = out.depth_seen
         if self.net.head is not None:
             self.look(m)
@@ -160,7 +162,7 @@ class TreadMapNet:
         torch, tv, head, F = self.torch, self.tv, self.net.head, self.torch.nn.functional
         K = torch.as_tensor(m["K"], dtype=torch.float32, device=self.device)
         image = torch.as_tensor(m["image"], device=self.device).permute(2, 0, 1).byte()
-        clearance = max(self.size.clearance - max(self.sinkage, 0.0), self.s["smallest_clearance"])
+        clearance = max(self.size.clearance - max(self.reckoned, 0.0), self.s["smallest_clearance"])
         vehicle = tv.VehicleSize(**dict(self.s["vehicle"], clearance=clearance))
         patches = self.net.trunk.patches.unflatten(0, self.net.config.patches)
         with torch.no_grad():

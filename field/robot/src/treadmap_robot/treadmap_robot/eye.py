@@ -318,11 +318,13 @@ class Eye:
         ways = candidates(self.rules, plan)
         yaw = math.atan2(attitude[1, 0], attitude[0, 0])
         costs, lines = stand_costs(self.feet, ground, corner, place, yaw, now, ways, sinkage)
-        by_ground, kind = costs, "ground"
-        if self.tread and self.n.get("cost") in ("both", "head"):
+        by_ground, kind, weight = costs, "ground", 0.0
+        if self.tread and self.n.get("cost") in ("risk", "both", "head"):
             costs, kind = self.by_head(lines, place, yaw), "head"
             if self.n["cost"] == "both":
                 costs = with_limits(costs, by_ground)
+            if self.n["cost"] == "risk":
+                weight = float(self.n.get("weight", 4.0))
         if turn != self.turn:
             return
         self.seconds["ways"] = time.perf_counter() - begin
@@ -330,7 +332,7 @@ class Eye:
             run=run, net=self.net.name, kind=kind, time=time_now, image_time=newest.time, image_number=newest.number,
             image_way=round(newest.way, 3), way=round(way, 4), ahead=round(float(course[0]), 4),
             left=round(float(course[1]), 4), heading=round(heading, 5), now=round(now, 5), ways=np.round(ways, 5),
-            stays=plan is not None, costs=np.round(costs, 4), ground_costs=np.round(by_ground, 3) if kind == "head" else None,
+            stays=plan is not None, weight=weight, costs=np.round(costs, 4), ground_costs=np.round(by_ground, 3) if kind == "head" else None,
             sinkage=round(sinkage, 4), seconds={k: round(v, 3) for k, v in dict(self.seconds).items()},
             seen=round(float(np.isfinite(ground).mean()), 3), place=np.round(place, 4), own_heading=round(yaw, 5),
         ))  # fmt: skip

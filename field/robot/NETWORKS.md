@@ -38,7 +38,7 @@ track speed     ┘   prepares      computes the depth     cost of the ways     
 | Pi3X | `Pi3XNet` | computes the last 12 images again every time |
 | MapAnything | `MapAnythingNet` | computes the last 12 images again every time |
 
-Pi3X and MapAnything have no output for "can the vehicle pass". For them the planner uses fixed rules: too steep, step too high, something too tall. With TreadMap, its output judges the ways and the same rules have a veto, as in the paper (`cost: both` in `networks.yaml`).
+Pi3X and MapAnything have no output for "can the vehicle pass". For them the planner uses fixed rules: too steep, step too high, something too tall. TreadMap gives a probability for every place, and the planner weighs this risk against the detour, as in the paper (`cost: risk` in `networks.yaml`).
 
 ## 3. Where it is set
 

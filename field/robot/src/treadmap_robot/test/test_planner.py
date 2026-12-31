@@ -257,3 +257,45 @@ def test_limits_have_a_veto():
     """TreadMap: free stands keep the cost of the traversability output, a stand over one of the four limits is blocked."""
     output, ground = np.array([[0.2, 0.9, 0.3, 1.7]]), np.array([[0.8, 0.1, 1.4, 1.2]])
     assert np.allclose(with_limits(output, ground), [[0.2, 0.9, 1.4, 1.7]])
+
+
+def test_same_choices_as_the_planner_of_the_paper():
+    """golden_risk.npz was made with the frozen program of the simulation, on made-up answers of the traversability output:
+    five stones, two stretches of doubtful ground, places that no image has seen. 36 choices of one drive."""
+    z = np.load(Path(__file__).with_name("golden_risk.npz"))
+    task, plan = Task(z["goal"], float(z["half"])), None
+    for i in range(len(z["pick"])):
+        plan = plan.after(float(z["step"]), WARTHOG_RULES) if plan else None
+        ways = candidates(WARTHOG_RULES, plan)
+        lines, odds = follow(float(z["now"][i]), ways, WARTHOG_RULES), z["odds"][i][: len(ways)].astype(float)
+        costs = np.where(np.isfinite(odds), 2 / (1 + np.exp(-np.nan_to_num(odds))), 0.0)
+        c = choose(WARTHOG_RULES, task, costs, lines, ways, plan is not None, z["place"][i], float(z["heading"][i]), 4.0)
+        assert c.way == z["pick"][i], i
+        assert np.abs(c.price - z["price"][i][: len(ways)]).max() < 3e-3
+        plan = Plan(*ways[c.way])
+
+
+@pytest.mark.parametrize("chance, around", [(0.03, False), (0.9, True)])
+def test_a_sure_stone_is_worth_a_detour(chance, around):
+    """The same place straight ahead, once hardly doubtful and once almost surely blocked."""
+    ways = candidates(RULES, None)
+    lines = follow(0.0, ways, RULES)
+    there = (np.abs(lines[0] - 2.5) < 0.5) & (np.abs(lines[1]) < 0.5)
+    task = Task(np.array([20.0, 0.0]), 6.0)
+    c = choose(RULES, task, np.where(there, 2 * chance, 0.01), lines, ways, False, np.zeros(2), 0.0, 4.0)
+    assert there[c.way].any() != around and c.blocked == (int(there.any(1).sum()) if around else 0)
+
+
+def test_doubtful_ground_is_better_than_a_sure_stone():
+    """Left: a long stretch that is blocked with a chance of 55 %. Right: a row of stones, free ground before and behind it.
+    The planner with limits counts blocked places and takes the stones, the one with probabilities does not."""
+    ways = candidates(RULES, None)
+    lines = follow(0.0, ways, RULES)
+    costs = np.where(lines[1] > 0.02, 1.1, np.where(np.abs(lines[0] - 1.5) < 0.06, 2.0, 0.01))
+    costs[:, :5] = 0.01
+    d, rows = Driver(S), []
+    d.open("A1", [(20.0, 0.0)], 6.0)
+    for n, weight in enumerate((0.0, 4.0)):  # the eye names the price
+        d.ways(message(costs=costs.tolist(), weight=weight, image_number=8 + n), 1.0 + n)
+        rows.append(d.command(1.0 + n)["row"])
+    assert rows[0][0] <= 0 < rows[1][0]

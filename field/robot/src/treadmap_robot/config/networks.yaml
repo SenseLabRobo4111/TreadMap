@@ -14,8 +14,10 @@ treadmap:                          # TreadMap 1.1 with the traversability output
   weights: ${MODELS}/treadmap/treadmap.safetensors
   pi3x: ${MODELS}/pi3x
   memory: 9.5
-  cost: both                       # both: the traversability output judges the ways, and the rule of the others has a veto
-                                   # (TreadMap in the paper). head: only the output. ground: only the rule of the others
+  cost: risk                       # risk: the planner weighs the probability of the traversability output against the detour
+                                   # (TreadMap in the paper). Earlier forms: both, head. ground: only the rule of the others
+  weight: 4.0                      # price of the risk, chosen in the simulation
+  deeper: 1.0                      # the planner reckons with a sinkage that is so many expected errors deeper
   smallest_clearance: 0.11         # the output has learned vehicles with 0.11 to 0.28 m under the body. This robot has 0.08 m
 
 pi3x:

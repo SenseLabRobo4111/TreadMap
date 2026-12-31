@@ -7,6 +7,8 @@
    ground on which the tracks will stand: the foretold sinkage is added for things that stand out.
 3. Price. A stand is blocked if one value is over its limit. Free way: its worst value over its limit, and the
    direction to the goal. Blocked way: how many stands are blocked and by how much, near ones count more.
+4. Price of TreadMap. Its traversability output gives a probability for every stand, so the risk of a way is weighed
+   against the detour: -4 log(1 - p) with the largest probability p on the way, and the direction to the goal.
 
 The first part (Ways, Feet, stand_costs) runs in the eye, where the ground is. The second part (choose) runs in the
 planner node, which knows the goal and the corridor. With the numbers of WARTHOG, both together give the same choices
@@ -232,7 +234,7 @@ def stand_costs(feet: Feet, ground, corner, foot, heading: float, now: float, wa
 
 def with_limits(costs: np.ndarray, by_ground: np.ndarray) -> np.ndarray:
     """Costs of the traversability output, and the four limits have a veto: a stand that breaks one of them is blocked as
-    well. Free ways keep the order of the output. This is TreadMap in the paper."""
+    well. Free ways keep the order of the output. An earlier form, not the one of the paper."""
     return np.where(by_ground > 1, np.maximum(costs, by_ground), costs)
 
 
@@ -271,12 +273,22 @@ class Choice:
     worst: float  # largest cost on the way
     price: np.ndarray
     line: np.ndarray  # places of the way on the course, stands x 2
+    blocked: int = 0  # number of ways with a blocked stand
 
 
-def choose(rules: Rules, task: Task, costs, lines, ways, stays: bool, place, heading: float) -> Choice:
+def risk_price(costs: np.ndarray, along: np.ndarray, reach: float, weight: float) -> np.ndarray:
+    """Price of the risk of every way. costs: twice the probability that a stand is blocked. A far stand counts up to half
+    as much, because the way can still be changed before. This is TreadMap in the paper, with a weight of 4."""
+    risk = (costs / 2 * (1 - 0.5 * along / reach)).max(1)
+    return -weight * np.log(1 - 0.98 * risk)
+
+
+def choose(rules: Rules, task: Task, costs, lines, ways, stays: bool, place, heading: float, risk: float = 0.0) -> Choice:
     """The cheapest way. costs, lines: from stand_costs(). stays: the last way is the last plan.
 
     place, heading: of the vehicle on the course (start at 0, 0, course along x).
+    risk: 0 for the planner with limits. Above 0, it is the weight of the risk against the detour, and the costs are
+    twice a probability.
     """
     r, reach = rules, rules.reach
     turn = np.array([[np.cos(heading), -np.sin(heading)], [np.sin(heading), np.cos(heading)]])
@@ -301,13 +313,16 @@ def choose(rules: Rules, task: Task, costs, lines, ways, stays: bool, place, hea
     else:  # direction to the goal at the end of the way, in 30 degrees
         off = np.arctan2(task.goal[1] - y[end], task.goal[0] - x[end]) - heading - lines[2][end]
         off = np.abs((off + np.pi) % (2 * np.pi) - np.pi) / np.radians(30)
-    price = np.where(bad.any(1), r.wall + r.many * many + 0.2 * np.minimum(worst, 5), worst)
+    if risk > 0:
+        price = risk_price(cost, along, reach, risk)
+    else:
+        price = np.where(bad.any(1), r.wall + r.many * many + 0.2 * np.minimum(worst, 5), worst)
     price = price + r.goal * off + r.bending * (np.abs(ways[:, 0]) + np.abs(ways[:, 2])) / 2 / (6 * r.bend)
     if stays:
         price[-1] -= r.stay
     k = int(np.argmin(price))
     free = float(along[np.argmax(bad[k])]) if bad[k].any() else reach
-    return Choice(k, float(ways[k, 0]), free, float(worst[k]), price, np.stack([x[k], y[k]], 1))
+    return Choice(k, float(ways[k, 0]), free, float(worst[k]), price, np.stack([x[k], y[k]], 1), int(bad.any(1).sum()))
 
 
 class Planner:

@@ -38,7 +38,7 @@
 | Pi3X | `Pi3XNet` | 每次重算最近 12 张图 |
 | MapAnything | `MapAnythingNet` | 每次重算最近 12 张图 |
 
-Pi3X 和 MapAnything 没有“能不能走”这个输出，planner 用固定规则判断：坡太陡、坎太高、东西太高就算走不通。TreadMap 用自己的这个输出判断，同时这些固定规则有否决权，和论文一样（`networks.yaml` 里的 `cost: both`）。
+Pi3X 和 MapAnything 没有“能不能走”这个输出，planner 用固定规则判断：坡太陡、坎太高、东西太高就算走不通。TreadMap 对每个位置给出走不通的概率，planner 拿这个风险和绕路的代价比，和论文一样（`networks.yaml` 里的 `cost: risk`）。
 
 ## 3. 在哪里设置
 

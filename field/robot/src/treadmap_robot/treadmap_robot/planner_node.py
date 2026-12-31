@@ -87,10 +87,10 @@ class Driver:
             self.state = "drives"
             ways, costs = np.array(d["ways"], float), np.array(d["costs"], float)
             lines = follow(d["now"], ways, r)
-            c = choose(r, self.task, costs, lines, ways, bool(d["stays"]), place, heading)
+            c = choose(r, self.task, costs, lines, ways, bool(d["stays"]), place, heading, float(d.get("weight", 0.0)))
             self.bend, free, self.row = c.bend, c.free, [float(v) for v in ways[c.way]]
             self.shown = dict(pick=c.way, free=round(c.free, 2), worst=round(c.worst, 3), price=round(float(c.price[c.way]), 3),
-                              line=np.round(c.line[::4], 2), blocked=int((c.price > r.wall).sum()))  # fmt: skip
+                              line=np.round(c.line[::4], 2), blocked=c.blocked)  # fmt: skip
         if free < p.slow_before:  # the ground ahead looks blocked: slowly, but as in the simulation it goes on
             speed = max(p.slow, p.speed * free / p.slow_before)
         behind = d["way"] - d["image_way"]  # metres driven since the newest finished image
