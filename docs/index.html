@@ -97,7 +97,7 @@
       <figcaption>Sand with wooden posts</figcaption>
     </figure>
   </div>
-  <p class="small">Four separate drives drawn in one scene, <b class="seen">TreadMap</b>, <b class="pi3x">Pi3X</b>, <b class="mapanything">MapAnything</b> and <b class="pi4">π<sup>4</sup></b>. The courses are chosen to show where the networks differ.</p>
+  <p class="small">Four separate drives drawn in one scene, <b class="seen">TreadMap</b>, <b class="pi3x">Pi3X</b>, <b class="mapanything">MapAnything</b> and <b class="pi4">π<sup>4</sup></b>. The courses are chosen to show where the networks differ. The clips come from a first test. The snow was corrected afterwards, and all drives on soft ground in the table were repeated with it.</p>
   <figure>
     <video controls muted loop playsinline preload="none" poster="assets/clips/planner_poster.webp" width="1280" height="720" aria-label="A camera follows a yellow tracked vehicle through snow, up a slope, along the edge of a forest and over sand. A small picture shows what the vehicle sees, with coloured ways on the ground and an arrow."><source src="assets/clips/planner.mp4" type="video/mp4"></video>
     <figcaption>What the planner decides on. The camera view shows the ways ahead, <b class="free">free</b> or <b class="blocked">blocked</b>, and the arrow is the chosen way.</figcaption>
@@ -107,17 +107,17 @@
     <thead><tr><th scope="col">Drives that reach the goal</th><th scope="col">All</th><th scope="col">Old snow</th><th scope="col">Fresh snow</th><th scope="col">Packed slope</th><th scope="col">Deep slope</th><th scope="col">Forest edge</th><th scope="col">Sand</th></tr>
     <tr class="count"><th scope="row">out of</th><td>200</td><td>40</td><td>40</td><td>40</td><td>40</td><td>20</td><td>20</td></tr></thead>
     <tbody>
-      <tr><th scope="row">No look-ahead</th><td>33</td><td>6</td><td>4</td><td>9</td><td>2</td><td>6</td><td>6</td></tr>
-      <tr><th scope="row">π<sup>4</sup></th><td>91</td><td>22</td><td>11</td><td>18</td><td>8</td><td>16</td><td>16</td></tr>
-      <tr><th scope="row">MapAnything</th><td>98</td><td>22</td><td>10</td><td>26</td><td>11</td><td>14</td><td>15</td></tr>
-      <tr><th scope="row">Pi3X</th><td>99</td><td>22</td><td>10</td><td>27</td><td>11</td><td>13</td><td>16</td></tr>
-      <tr class="line"><th scope="row">TreadMap without the head</th><td>116</td><td>29</td><td>17</td><td>27</td><td>13</td><td>16</td><td>14</td></tr>
-      <tr class="ours"><th scope="row">TreadMap</th><td>133</td><td>31</td><td>18</td><td>31</td><td>18</td><td>19</td><td>16</td></tr>
-      <tr class="line"><th scope="row">True ground</th><td>159</td><td>34</td><td>28</td><td>34</td><td>29</td><td>17</td><td>17</td></tr>
+      <tr><th scope="row">No look-ahead</th><td>32</td><td>5</td><td>3</td><td>9</td><td>2</td><td>6</td><td>7</td></tr>
+      <tr><th scope="row">MapAnything</th><td>100</td><td>22</td><td>15</td><td>18</td><td>16</td><td>14</td><td>15</td></tr>
+      <tr><th scope="row">Pi3X</th><td>112</td><td>25</td><td>18</td><td>23</td><td>17</td><td>13</td><td>16</td></tr>
+      <tr><th scope="row">π<sup>4</sup></th><td>121</td><td>24</td><td>19</td><td>24</td><td>20</td><td>16</td><td>18</td></tr>
+      <tr class="line"><th scope="row">TreadMap without the head</th><td>133</td><td>32</td><td>19</td><td>28</td><td>22</td><td>16</td><td>16</td></tr>
+      <tr class="ours"><th scope="row">TreadMap</th><td>153</td><td>35</td><td>27</td><td>29</td><td>26</td><td>19</td><td>17</td></tr>
+      <tr class="line"><th scope="row">True ground</th><td>154</td><td>34</td><td>24</td><td>35</td><td>28</td><td>17</td><td>16</td></tr>
     </tbody>
   </table>
   </div>
-  <p class="small">200 drives of 30 m on new courses in a simulator with soft snow, not on a real vehicle. All networks start from the same place, and their computing time counts. The baselines and TreadMap without the head share one planner with fixed limits, and the planner of TreadMap weighs the risk. The lead over the best baseline is 17 points (95% interval 8 to 26). True ground is the planner of the baselines with the true heights. The <a href="https://github.com/SenseLabRobo4111/TreadMap/tree/main/field">ROS 2 program for a real robot</a> uses the same planner.</p>
+  <p class="small">200 drives of 30 m on new courses in a simulator with soft snow, not on a real vehicle. All networks start from the same place, and their computing time counts. The baselines and TreadMap without the head share one planner with fixed limits, and the planner of TreadMap weighs the risk. The lead over the best baseline is 16 points (95% interval 10 to 23). True ground is the planner of the baselines with the true heights. The <a href="https://github.com/SenseLabRobo4111/TreadMap/tree/main/field">ROS 2 program for a real robot</a> uses the same planner.</p>
 </section>
 
 <section>

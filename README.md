@@ -47,19 +47,19 @@ Drives that reach a goal 30 m away, on 200 new courses with stones and trees or 
 | Method | Old snow | Fresh snow | Packed slope | Deep slope | Forest edge | Sand | All |
 |---|---|---|---|---|---|---|---|
 | Number of drives | 40 | 40 | 40 | 40 | 20 | 20 | 200 |
-| No look-ahead | 6 | 4 | 9 | 2 | 6 | 6 | 33 |
-| π⁴ | 22 | 11 | 18 | 8 | 16 | 16 | 91 |
-| MapAnything | 22 | 10 | 26 | 11 | 14 | 15 | 98 |
-| Pi3X | 22 | 10 | 27 | 11 | 13 | 16 | 99 |
-| TreadMap without the head, planner of the baselines | 29 | 17 | 27 | 13 | 16 | 14 | 116 |
-| **TreadMap** | **31** | **18** | **31** | **18** | **19** | **16** | **133** |
-| True ground, planner of the baselines | 34 | 28 | 34 | 29 | 17 | 17 | 159 |
+| No look-ahead | 5 | 3 | 9 | 2 | 6 | 7 | 32 |
+| MapAnything | 22 | 15 | 18 | 16 | 14 | 15 | 100 |
+| Pi3X | 25 | 18 | 23 | 17 | 13 | 16 | 112 |
+| π⁴ | 24 | 19 | 24 | 20 | 16 | 18 | 121 |
+| TreadMap without the head, planner of the baselines | 32 | 19 | 28 | 22 | 16 | 16 | 133 |
+| **TreadMap** | **35** | **27** | **29** | **26** | **19** | **17** | **153** |
+| True ground, planner of the baselines | 34 | 24 | 35 | 28 | 17 | 16 | 154 |
 
-The lead over the best baseline is 17 points, with a 95 % interval of 8 to 26 from draws of whole courses. This is a simulation. The vehicle has not driven with TreadMap outdoors yet.
+The lead over the best baseline is 16 points, with a 95 % interval of 10 to 23 from draws of whole courses. This is a simulation. The vehicle has not driven with TreadMap outdoors yet.
 
 ![Four networks start from the same place in simulated fresh snow. Three drives end at a tree or a stone, and the one with TreadMap reaches the flag](docs/assets/clips/race_fresh.webp)
 
-*Four separate drives in one scene, TreadMap in blue, Pi3X in green, MapAnything in orange and π⁴ in violet. The course is chosen to show where the networks differ.*
+*Four separate drives in one scene, TreadMap in blue, Pi3X in green, MapAnything in orange and π⁴ in violet. The course is chosen to show where the networks differ. The clip comes from a first test. The snow was corrected afterwards, and all drives on soft ground in the table were repeated with it.*
 
 ## Our own vehicle
 
